@@ -1,0 +1,39 @@
+# Jangan kirim artefak lokal ke build context — image harus dibangun dari
+# isi repo, bukan dari hasil build di mesin developer.
+.git/
+.gitignore
+**/node_modules
+**/.next
+**/vendor
+**/.env
+**/.env.*
+!**/.env.example
+
+# SQLite lokal: database dibuat ulang (migrate + seed) saat container start.
+backend/database/*.sqlite*
+
+# Log dan cache runtime.
+backend/storage/logs/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/.app_key
+backend/bootstrap/cache/*.php
+
+# Unggahan pengguna tidak ikut image; galeri faskes diambil dari direktori
+# yang sama tetapi dimasukkan lewat COPY eksplisit di Dockerfile.
+backend/storage/app/public/uploads/diskusi
+backend/storage/app/public/uploads/tanggapan
+backend/storage/app/public/uploads/komentar
+backend/storage/app/public/uploads/profile
+
+# Data mentah dan dokumen yang tidak dipakai runtime. Pola tanpa `/` di depan
+# berlaku di semua kedalaman — karena itu geojson dibatasi ke root repo,
+# kalau tidak `frontend/public/*.geojson` (dipakai peta) ikut terbuang.
+/*.pdf
+/context.md
+/dataset_crawler-*
+/google_maps_urls*
+/tools/
+/kab-bogor.geojson
+/kota-bogor.geojson

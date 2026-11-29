@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------------------
+# BogorSehat — satu node, ~2 GB RAM.
+#
+# Tiga service saja: Caddy (TLS + reverse proxy), api (Laravel), web (Next.js).
+# Database memakai SQLite di dalam volume, bukan container Postgres terpisah —
+# satu proses lebih sedikit berarti ~150 MB RAM lebih lega di mesin 1,9 GB.
+#
+# Batas memori dipasang eksplisit supaya satu container tidak bisa menghabiskan
+# RAM dan memicu OOM killer membunuh container lain.
+# ---------------------------------------------------------------------------
+name: bogorsehat
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: bogorsehat/api:latest
+    restart: unless-stopped
+    environment:
+      APP_NAME: BogorSehat
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Host publik tempat backend diakses browser (dipakai untuk URL galeri).
+      APP_URL: ${APP_URL}
+      APP_KEY: ${APP_KEY:-}
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: id
+      APP_TIMEZONE: Asia/Jakarta
+
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /var/www/html/database/database.sqlite
+
+      # SQLite tidak punya server sendiri; driver database Laravel dipakai
+      # untuk sesi, cache, dan queue agar tidak butuh Redis.
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+
+      FILESYSTEM_DISK: public
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+
+      # Seed hanya saat database masih kosong (dicek di entrypoint).
+      SEED_ON_START: "true"
+    volumes:
+      # Kode di-bake ke image; hanya data yang persisten di volume.
+      - api_storage:/var/www/html/storage
+      - api_database:/var/www/html/database
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # Rewrites Next dievaluasi saat build, jadi URL backend ikut dibekukan
+        # ke server.js. Harus sama dengan nama service api di jaringan compose.
+        NEXT_PUBLIC_API_URL: /api
+        BACKEND_INTERNAL_URL: http://api:8080
+    image: bogorsehat/web:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Rewrites di next.config.mjs memakai nilai ini untuk meneruskan /api
+      # dan /storage ke container api lewat jaringan internal Docker.
+      BACKEND_INTERNAL_URL: http://api:8080
+      NEXT_PUBLIC_API_URL: /api
+      NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+
+volumes:
+  api_storage:
+  api_database:
+  caddy_data:
+  caddy_config:
