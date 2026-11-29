@@ -45,6 +45,7 @@ Route::middleware(ApiTokenAuth::class)->group(function (): void {
     Route::delete('komentar/{komentar}', [KomentarController::class, 'destroy']);
     Route::post('komentar/{komentar}/report', [ModerationController::class, 'reportKomentar']);
     Route::post('diskusi', [ForumController::class, 'store']);
+    Route::put('diskusi/{diskusi}', [ForumController::class, 'update']);
     Route::delete('diskusi/{diskusi}', [ForumController::class, 'destroy']);
     Route::post('diskusi/{diskusi}/tanggapan', [ForumController::class, 'storeReply']);
     Route::post('diskusi/{diskusi}/suka', [ForumController::class, 'like']);

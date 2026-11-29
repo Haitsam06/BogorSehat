@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Eye,
   Share2,
+  Pencil,
   Trash2,
   Flag,
   Send,
@@ -483,6 +484,15 @@ export default function DetailDiskusiPage({
 
               {/* Action buttons on top right */}
               <div className="flex items-center gap-2">
+                {(isDiskusiOwner || currentUser?.role_user === "admin") && (
+                  <Link
+                    href={`/diskusi/${diskusi.id_diskusi}/edit`}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-[#007E7A]" />
+                    <span>Edit</span>
+                  </Link>
+                )}
                 {isDiskusiOwner ? (
                   <>
                     <button

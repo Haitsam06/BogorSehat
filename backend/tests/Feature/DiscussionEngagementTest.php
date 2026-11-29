@@ -124,6 +124,62 @@ class DiscussionEngagementTest extends TestCase
         $this->assertContains('Faskes Jauh', array_column(array_column($data, 'faskes_terkait'), 'nama_faskes'));
     }
 
+    public function test_discussion_can_be_updated_by_owner_and_admin_but_not_other_users(): void
+    {
+        $this->seed();
+        $owner = User::query()->create(['nama_user' => 'Pembuat', 'email_user' => 'pembuat@example.test', 'password_user' => 'password123', 'role_user' => 'user']);
+        $other = User::query()->create(['nama_user' => 'Orang Lain', 'email_user' => 'lain@example.test', 'password_user' => 'password123', 'role_user' => 'user']);
+        $admin = User::query()->create(['nama_user' => 'Admin Edit', 'email_user' => 'adminedit@example.test', 'password_user' => 'password123', 'role_user' => 'admin']);
+        $faskes = $this->buatFaskes('RS Edit', -6.595038, 106.799012);
+
+        $diskusi = Diskusi::query()->create([
+            'id_user' => $owner->id_user,
+            'judul_diskusi' => 'Judul Awal',
+            'kategori_diskusi' => 'lainnya',
+            'body' => 'Isi awal',
+        ]);
+
+        // Belum login ditolak
+        $this->putJson('/api/diskusi/'.$diskusi->id_diskusi, [
+            'judul_diskusi' => 'Judul Baru',
+            'body' => 'Isi baru',
+        ])->assertStatus(401);
+
+        // Pengguna lain ditolak
+        $this->withHeaders($this->authHeaders($other))
+            ->putJson('/api/diskusi/'.$diskusi->id_diskusi, [
+                'judul_diskusi' => 'Judul Bajakan',
+                'body' => 'Isi bajakan',
+            ])
+            ->assertStatus(403);
+
+        // Pemilik berhasil update
+        $this->withHeaders($this->authHeaders($owner))
+            ->putJson('/api/diskusi/'.$diskusi->id_diskusi, [
+                'judul_diskusi' => 'Judul Diperbarui Pemilik',
+                'kategori_diskusi' => 'layanan',
+                'body' => 'Isi diperbarui oleh pemilik',
+                'id_faskes' => $faskes->id_faskes,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.judul_diskusi', 'Judul Diperbarui Pemilik')
+            ->assertJsonPath('data.kategori_diskusi', 'layanan')
+            ->assertJsonPath('data.body', 'Isi diperbarui oleh pemilik')
+            ->assertJsonPath('data.faskes_terkait.id_faskes', $faskes->id_faskes);
+
+        // Admin juga bisa edit
+        $this->withHeaders($this->authHeaders($admin))
+            ->putJson('/api/diskusi/'.$diskusi->id_diskusi, [
+                'judul_diskusi' => 'Judul Dimoderasi Admin',
+                'kategori_diskusi' => 'kesehatan',
+                'body' => 'Isi dirapikan admin',
+                'id_faskes' => null,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.judul_diskusi', 'Judul Dimoderasi Admin')
+            ->assertJsonPath('data.faskes_terkait', null);
+    }
+
     private function buatFaskes(string $nama, float $latitude, float $longitude): Faskes
     {
         return Faskes::query()->create([

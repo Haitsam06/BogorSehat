@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Eye,
   MapPin,
+  Pencil,
   Trash2,
   Flag,
   Share2,
@@ -40,6 +41,11 @@ export default function DiskusiCard({
     currentUser !== null &&
     currentUser !== undefined &&
     item.id_user === currentUser.id_user;
+  const canEdit =
+    isOwner ||
+    (currentUser !== null &&
+      currentUser !== undefined &&
+      currentUser.role_user === "admin");
   const authorName = item.user?.nama_user || "Warga Bogor";
   const initials = authorName
     .split(" ")
@@ -99,6 +105,16 @@ export default function DiskusiCard({
 
             {menuBuka && (
               <div className="absolute right-0 top-7 z-20 w-44 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 text-xs animate-in fade-in duration-100">
+                {canEdit && (
+                  <Link
+                    href={`/diskusi/${item.id_diskusi}/edit`}
+                    onClick={() => setMenuBuka(false)}
+                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-[#007E7A]" />
+                    <span>Edit Diskusi</span>
+                  </Link>
+                )}
                 {isOwner && onHapus ? (
                   <button
                     type="button"

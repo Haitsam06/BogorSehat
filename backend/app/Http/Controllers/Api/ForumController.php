@@ -101,6 +101,21 @@ class ForumController extends Controller
         return response()->json(['data' => new DiskusiResource($diskusi->load(['user', 'faskes'])->loadCount(['suka', 'dilihat', 'tanggapan']))], 201);
     }
 
+    public function update(Request $request, Diskusi $diskusi): DiskusiResource
+    {
+        abort_unless($diskusi->id_user === $request->user()->id_user || $request->user()->role_user === 'admin', 403);
+        $data = $request->validate([
+            'judul_diskusi' => ['required', 'string', 'max:255'],
+            'kategori_diskusi' => ['sometimes', 'string', 'max:255'],
+            'body' => ['required', 'string'],
+            'image_path' => ['sometimes', 'nullable', 'array'],
+            'id_faskes' => ['sometimes', 'nullable', 'integer', 'exists:faskes,id_faskes'],
+        ]);
+        $diskusi->update($data);
+
+        return new DiskusiResource($diskusi->fresh()->load(['user', 'faskes'])->loadCount(['suka', 'dilihat', 'tanggapan']));
+    }
+
     public function destroy(Request $request, Diskusi $diskusi): JsonResponse
     {
         abort_unless($diskusi->id_user === $request->user()->id_user || $request->user()->role_user === 'admin', 403);

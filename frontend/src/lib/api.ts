@@ -680,6 +680,26 @@ export const api = {
     return res.data;
   },
 
+  async updateDiscussion(
+    idDiskusi: number,
+    data: {
+      judul_diskusi: string;
+      kategori_diskusi?: string;
+      body: string;
+      id_faskes?: number | null;
+      image_path?: string[] | null;
+    }
+  ): Promise<ApiDiskusi> {
+    const res = await request<ApiSingleResponse<ApiDiskusi>>(
+      `/diskusi/${idDiskusi}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }
+    );
+    return res.data;
+  },
+
   async deleteDiscussion(idDiskusi: number): Promise<{ message: string }> {
     return request<{ message: string }>(`/diskusi/${idDiskusi}`, {
       method: "DELETE",
