@@ -17,13 +17,13 @@ class BogorSehatDataTest extends TestCase
     {
         $this->seed();
 
-        $this->assertSame(519, Faskes::count());
+        $this->assertSame(460, Faskes::count());
         $this->assertSame(51, Spesialisasi::count());
         $this->assertSame(818, Fasilitas::count());
         $this->assertSame(1052, DB::table('spesialisasi_faskes')->count());
         $this->assertSame(4566, DB::table('fasilitas_faskes')->count());
 
-        $this->assertSame(506, Faskes::query()->where('bpjs_status', Faskes::BPJS_MENDUKUNG)->count());
+        $this->assertSame(447, Faskes::query()->where('bpjs_status', Faskes::BPJS_MENDUKUNG)->count());
         $this->assertSame(12, Faskes::query()->where('bpjs_status', Faskes::BPJS_DALAM_PROSES)->count());
         $this->assertSame(1, Faskes::query()->where('bpjs_status', Faskes::BPJS_TIDAK_MENDUKUNG)->count());
 

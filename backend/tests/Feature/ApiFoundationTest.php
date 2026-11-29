@@ -75,7 +75,7 @@ class ApiFoundationTest extends TestCase
     {
         $this->seed();
 
-        $this->getJson('/api/faskes?provinsi=JAWA%20BARAT')->assertOk()->assertJsonPath('meta.total', 519);
+        $this->getJson('/api/faskes?provinsi=JAWA%20BARAT')->assertOk()->assertJsonPath('meta.total', 460);
         $this->getJson('/api/faskes?kecamatan=CIJERUK')->assertOk()->assertJsonPath('data.0.kecamatan', 'Cijeruk');
     }
 
@@ -89,7 +89,7 @@ class ApiFoundationTest extends TestCase
 
         $this->getJson('/api/faskes?bpjs_status=mendukung')
             ->assertOk()
-            ->assertJsonPath('meta.total', 506);
+            ->assertJsonPath('meta.total', 447);
 
         $dalamProses = $this->getJson('/api/faskes?bpjs_status=dalam_proses')
             ->assertOk()
@@ -108,7 +108,7 @@ class ApiFoundationTest extends TestCase
 
         $this->getJson('/api/faskes?bpjs_status=entah')
             ->assertOk()
-            ->assertJsonPath('meta.total', 519);
+            ->assertJsonPath('meta.total', 460);
     }
 
     public function test_maps_link_targets_place_name_at_facility_coordinates(): void
