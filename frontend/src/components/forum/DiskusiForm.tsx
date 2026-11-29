@@ -25,6 +25,7 @@ import {
   ApiFaskes,
   getAuthToken,
   messageFromError,
+  resolveStorageUrl,
 } from "@/lib/api";
 import { FormInput, FormSelect, FormAlert } from "@/components/ui";
 
@@ -199,6 +200,17 @@ export default function DiskusiForm({ mode, initialData }: DiskusiFormProps) {
 
     setSedangKirim(true);
     try {
+      const uploadedPaths =
+        lampiranFiles.length > 0
+          ? (
+              await Promise.all(
+                lampiranFiles.map((file) => api.uploadFile(file, "diskusi"))
+              )
+            ).map((uploaded) => uploaded.path)
+          : [];
+
+      const finalImagePaths = [...existingImages, ...uploadedPaths];
+
       const basePayload = {
         judul_diskusi: judul.trim(),
         kategori_diskusi: kategori,
@@ -211,10 +223,17 @@ export default function DiskusiForm({ mode, initialData }: DiskusiFormProps) {
           ? (
               await api.updateDiscussion(initialData.id_diskusi, {
                 ...basePayload,
-                image_path: existingImages.length > 0 ? existingImages : null,
+                image_path: finalImagePaths.length > 0 ? finalImagePaths : null,
               })
             ).id_diskusi
-          : (await api.createDiscussion(basePayload)).id_diskusi;
+          : (
+              await api.createDiscussion({
+                ...basePayload,
+                ...(finalImagePaths.length > 0
+                  ? { image_path: finalImagePaths }
+                  : {}),
+              })
+            ).id_diskusi;
 
       setSuksesSimpan(true);
 
@@ -572,26 +591,37 @@ export default function DiskusiForm({ mode, initialData }: DiskusiFormProps) {
 
             {existingImages.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                {existingImages.map((img, i) => (
-                  <div
-                    key={`${img}-${i}`}
-                    className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs"
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <FileText className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span className="font-medium text-slate-700 truncate">{img}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExistingImages((prev) => prev.filter((_, idx) => idx !== i))
-                      }
-                      className="text-slate-400 hover:text-red-600 transition p-1"
+                {existingImages.map((img, i) => {
+                  const isPdf = img.toLowerCase().endsWith(".pdf");
+                  return (
+                    <div
+                      key={`${img}-${i}`}
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs"
                     >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-2.5 truncate">
+                        {isPdf ? (
+                          <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                        ) : (
+                          <img
+                            src={resolveStorageUrl(img)}
+                            alt={`Lampiran ${i + 1}`}
+                            className="w-9 h-9 rounded object-cover border border-slate-200 shrink-0"
+                          />
+                        )}
+                        <span className="font-medium text-slate-700 truncate">{img}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExistingImages((prev) => prev.filter((_, idx) => idx !== i))
+                        }
+                        className="text-slate-400 hover:text-red-600 transition p-1"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
 

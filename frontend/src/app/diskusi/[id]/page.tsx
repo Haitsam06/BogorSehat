@@ -32,6 +32,7 @@ import {
   getAuthUser,
   getAuthToken,
   messageFromError,
+  resolveStorageUrl,
 } from "@/lib/api";
 import ModalReportKonten from "@/components/forum/ModalReportKonten";
 import { FormAlert, FormTextarea } from "@/components/ui";
@@ -537,6 +538,45 @@ export default function DetailDiskusiPage({
             <div className="text-xs sm:text-[13.5px] text-slate-700 leading-relaxed space-y-3.5 whitespace-pre-line font-normal">
               {diskusi.body}
             </div>
+
+            {/* Lampiran Gambar / Dokumen Diskusi */}
+            {diskusi.image_path && diskusi.image_path.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {diskusi.image_path.map((imgPath, idx) => {
+                  const mediaUrl = resolveStorageUrl(imgPath);
+                  const isPdf = imgPath.toLowerCase().endsWith(".pdf");
+                  if (isPdf) {
+                    return (
+                      <a
+                        key={`${imgPath}-${idx}`}
+                        href={mediaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition"
+                      >
+                        <span className="truncate">Lampiran PDF {idx + 1}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#007E7A] shrink-0" />
+                      </a>
+                    );
+                  }
+                  return (
+                    <a
+                      key={`${imgPath}-${idx}`}
+                      href={mediaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-xl overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95 transition"
+                    >
+                      <img
+                        src={mediaUrl}
+                        alt={`Lampiran diskusi ${idx + 1}`}
+                        className="w-full max-h-72 object-cover"
+                      />
+                    </a>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Footer Bar: Likes, Comments count, Views count, Share */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
