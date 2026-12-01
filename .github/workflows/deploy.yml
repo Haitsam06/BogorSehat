@@ -194,6 +194,17 @@ jobs:
           export API_IMAGE="ghcr.io/${IMAGE_OWNER}/bogorsehat-api:${IMAGE_TAG}"
           export WEB_IMAGE="ghcr.io/${IMAGE_OWNER}/bogorsehat-web:${IMAGE_TAG}"
 
+          # Simpan juga ke `.env` supaya `docker compose up` manual di VPS
+          # memakai image yang sama. Tanpa ini, compose jatuh ke default
+          # `bogorsehat/api:latest` yang tidak pernah dibangun di VPS.
+          if grep -q '^API_IMAGE=' .env; then
+            sed -i "s|^API_IMAGE=.*|API_IMAGE=${API_IMAGE}|" .env
+            sed -i "s|^WEB_IMAGE=.*|WEB_IMAGE=${WEB_IMAGE}|" .env
+          else
+            printf '\n# Ditulis otomatis oleh GitHub Actions.\nAPI_IMAGE=%s\nWEB_IMAGE=%s\n' \
+              "$API_IMAGE" "$WEB_IMAGE" >> .env
+          fi
+
           docker compose pull api web
 
           # --wait menunggu healthcheck, bukan sekadar "container started".
