@@ -15,7 +15,9 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: bogorsehat/api:latest
+    # Nama image bisa ditimpa (CI memakai ghcr.io/<owner>/bogorsehat-api:<sha>).
+    # `build:` tetap ada agar pengembangan lokal cukup `docker compose up --build`.
+    image: ${API_IMAGE:-bogorsehat/api:latest}
     restart: unless-stopped
     environment:
       APP_NAME: BogorSehat
@@ -64,7 +66,7 @@ services:
         # ke server.js. Harus sama dengan nama service api di jaringan compose.
         NEXT_PUBLIC_API_URL: /api
         BACKEND_INTERNAL_URL: http://api:8080
-    image: bogorsehat/web:latest
+    image: ${WEB_IMAGE:-bogorsehat/web:latest}
     restart: unless-stopped
     environment:
       NODE_ENV: production

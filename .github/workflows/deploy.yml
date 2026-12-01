@@ -1,0 +1,231 @@
+# ---------------------------------------------------------------------------
+# CI/CD BogorSehat
+#
+# Alur: push / merge ke `main` -> uji -> build 2 image di runner GitHub ->
+# push ke GHCR -> VPS menarik image dan restart. Build TIDAK dijalankan di VPS
+# karena mesinnya 1,9 GB: `next build` sendirian butuh ~1,5 GB dan akan
+# berebut RAM dengan situs yang sedang melayani pengunjung.
+#
+# Repo ini publik, jadi menit Actions tidak dihitung biaya.
+# ---------------------------------------------------------------------------
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  # Tombol "Run workflow" untuk deploy ulang tanpa commit baru
+  # (mis. setelah mengubah .env di VPS).
+  workflow_dispatch:
+
+# Deploy tidak boleh tumpang tindih: dua run bersamaan bisa saling menimpa
+# container. Yang menunggu akan dibatalkan kalau ada run lebih baru.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  # GHCR menolak nama image dengan huruf besar; owner repo harus di-lowercase.
+  IMAGE_OWNER: haitsam06
+
+jobs:
+  # -------------------------------------------------------------------------
+  # 1. Uji. Gagal di sini berarti tidak ada yang sampai ke produksi.
+  # -------------------------------------------------------------------------
+  test:
+    name: Uji backend & frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: gd, zip, intl, pdo_sqlite, mbstring
+          coverage: none
+
+      - name: Cache composer
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependensi backend
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Siapkan .env untuk test
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+
+      - name: Jalankan test backend
+        working-directory: backend
+        run: php artisan test
+
+      - name: Siapkan Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependensi frontend
+        working-directory: frontend
+        run: npm ci --include=optional --no-audit --no-fund
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+  # -------------------------------------------------------------------------
+  # 2. Build + push. Matriks supaya kedua image dibangun paralel.
+  # -------------------------------------------------------------------------
+  build:
+    name: Build ${{ matrix.name }}
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            dockerfile: backend/Dockerfile
+          - name: web
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login ke GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bangun dan push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          # `latest` untuk rollback cepat, `sha` untuk jejak audit dan
+          # agar deploy berikutnya tidak perlu build ulang.
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/bogorsehat-${{ matrix.name }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/bogorsehat-${{ matrix.name }}:${{ github.sha }}
+          # Cache lintas run: build pertama ~4 menit, berikutnya ~1 menit.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=/api
+            BACKEND_INTERNAL_URL=http://api:8080
+
+  # -------------------------------------------------------------------------
+  # 3. Deploy: VPS menarik image, bukan membangunnya.
+  # -------------------------------------------------------------------------
+  deploy:
+    name: Deploy ke VPS
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Siapkan SSH
+        run: |
+          mkdir -p ~/.ssh
+          # Host key dipasang dari secret, bukan `ssh-keyscan`. Dengan keyscan,
+          # penyerang yang menguasai DNS bisa menyamar sebagai VPS dan menerima
+          # private key deploy.
+          printf '%s\n' "${{ secrets.VPS_HOST_KEY }}" > ~/.ssh/known_hosts
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+
+      - name: Login GHCR di VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Token dikirim lewat stdin SSH, bukan argv — kalau lewat argumen ia
+          # akan terlihat di `ps` selama proses berjalan.
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            "$VPS_USER@$VPS_HOST" \
+            "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+
+      - name: Jalankan container versi baru
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          # Heredoc DIKUTIP: seluruh ekspansi terjadi di VPS. Tanpa kutip,
+          # `$(...)` dan variabel dievaluasi di runner sehingga perintah
+          # dijalankan di mesin yang salah.
+          #
+          # Nilai non-rahasia dikirim sebagai argumen posisional, bukan
+          # disisipkan ke dalam teks skrip.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            "$VPS_USER@$VPS_HOST" \
+            "bash -s -- '${{ env.IMAGE_OWNER }}' '$IMAGE_TAG'" <<'REMOTE'
+          set -euo pipefail
+
+          IMAGE_OWNER="$1"
+          IMAGE_TAG="$2"
+
+          cd /srv/bogorsehat
+
+          # `.env` tidak ter-track git, jadi aman dari reset.
+          git fetch --depth 1 origin main
+          git reset --hard origin/main
+
+          export API_IMAGE="ghcr.io/${IMAGE_OWNER}/bogorsehat-api:${IMAGE_TAG}"
+          export WEB_IMAGE="ghcr.io/${IMAGE_OWNER}/bogorsehat-web:${IMAGE_TAG}"
+
+          docker compose pull api web
+
+          # --wait menunggu healthcheck, bukan sekadar "container started".
+          # Kalau salah satu tidak sehat, compose mengembalikan non-zero dan
+          # job gagal — image lama tetap ada untuk rollback manual.
+          if ! docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180; then
+            echo "::error::Container gagal sehat setelah deploy"
+            docker compose ps || true
+            docker compose logs --tail=80 api web || true
+            exit 1
+          fi
+
+          # Bersihkan image lama (>24 jam) supaya disk 30 GB tidak penuh.
+          docker image prune -f --filter "until=24h" >/dev/null 2>&1 || true
+
+          docker logout ghcr.io >/dev/null 2>&1 || true
+
+          echo "Deploy selesai: ${IMAGE_TAG}"
+          docker compose ps
+          REMOTE
+
+      - name: Verifikasi endpoint publik
+        run: |
+          set -euo pipefail
+          BASE="${{ secrets.SITE_URL }}"
+          gagal=0
+          for path in / /api/home /cari-faskes /diskusi /peta; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE$path" || echo 000)
+            printf '%-14s %s\n' "$path" "$code"
+            [ "$code" = "200" ] || gagal=1
+          done
+          if [ "$gagal" = "1" ]; then
+            echo "::error::Ada endpoint yang tidak mengembalikan 200"
+            exit 1
+          fi
