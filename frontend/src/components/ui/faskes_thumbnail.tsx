@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import {
   Activity,
   Building2,
@@ -201,6 +202,12 @@ interface FaskesThumbnailProps {
   nama_faskes: string;
   kategori_faskes?: string | null;
   className?: string;
+  /**
+   * `true` untuk gambar above-the-fold yang harus segera tampil (kartu
+   * pertama). Sisanya lazy: halaman daftar memuat 12 kartu sekaligus
+   * padahal layar hanya menampilkan sebagian.
+   */
+  prioritas?: boolean;
 }
 
 export function FaskesThumbnail({
@@ -208,6 +215,7 @@ export function FaskesThumbnail({
   nama_faskes,
   kategori_faskes,
   className = "w-full h-full",
+  prioritas = false,
 }: FaskesThumbnailProps) {
   const [gagalMuat, setGagalMuat] = useState(false);
 
@@ -219,9 +227,14 @@ export function FaskesThumbnail({
 
   if (punyaGambar) {
     return (
-      <img
+      <Image
         src={gambar_faskes!}
         alt={nama_faskes}
+        fill
+        // Kartu menampilkan 160px, jadi cukup minta lebar ~400px untuk layar
+        // retina. Tanpa ini optimizer mengirim foto 1200px utuh.
+        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+        priority={prioritas}
         onError={() => setGagalMuat(true)}
         className={`${className} object-cover group-hover:scale-105 transition-transform duration-500`}
       />

@@ -108,10 +108,25 @@ class CommunityInteractionSeeder extends Seeder
         return $rows;
     }
 
-    /** @return list<string> */
+    /**
+     * Sampel faskes yang tersebar untuk interaksi komunitas.
+     *
+     * Diambil dari tabel, bukan deret aritmetika, karena id faskes bisa
+     * bolong setelah pembersihan data; entri yang sudah tidak ada akan
+     * melanggar foreign key.
+     *
+     * @return list<int>
+     */
     private function faskesIds(): array
     {
-        return array_map(static fn (int $offset): int => 5 + ($offset * 16), range(0, 29));
+        $kandidat = array_map(static fn (int $offset): int => 5 + ($offset * 16), range(0, 29));
+
+        return DB::table('faskes')
+            ->whereIn('id_faskes', $kandidat)
+            ->orderBy('id_faskes')
+            ->pluck('id_faskes')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
     }
 
     /** @return list<array<string, mixed>> */
@@ -187,7 +202,7 @@ class CommunityInteractionSeeder extends Seeder
             $rows[] = [
                 'id_komentar' => $id,
                 'id_user' => 2 + ($index % 10),
-                'id_faskes' => $faskesIds[$index % 30],
+                'id_faskes' => $faskesIds[$index % count($faskesIds)],
                 'id_parent' => null,
                 'body' => $body,
                 'rating' => 5 - intdiv($index, 12),
@@ -256,7 +271,7 @@ class CommunityInteractionSeeder extends Seeder
             $rows[] = [
                 'id_komentar' => $id,
                 'id_user' => 2 + (($index + 3) % 10),
-                'id_faskes' => $faskesIds[($parentId - 1) % 30],
+                'id_faskes' => $faskesIds[($parentId - 1) % count($faskesIds)],
                 'id_parent' => $parentId,
                 'body' => $body,
                 'rating' => null,
@@ -434,7 +449,7 @@ class CommunityInteractionSeeder extends Seeder
             $rows[] = [
                 'id_laporan_komentar' => $index + 1,
                 'id_komentar' => $komentarId,
-                'id_faskes' => $faskesIds[($komentarId - 1) % 30],
+                'id_faskes' => $faskesIds[($komentarId - 1) % count($faskesIds)],
                 'id_reported_user' => 2 + (($komentarId - 1) % 10),
                 'alasan' => $alasan[$index % 5],
                 'catatan' => $catatan[$index % 4],

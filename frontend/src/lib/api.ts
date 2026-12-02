@@ -224,6 +224,8 @@ export interface ApiDiskusi {
   jumlah_dilihat?: number;
   sublokasi_penulis?: string;
   jumlah_tanggapan?: number;
+  /** Hanya diisi oleh `GET /diskusi/nearby`: jarak user ke faskes terkait (km). */
+  jarak_faskes_km?: number;
 }
 
 export interface ApiTanggapan {
@@ -681,6 +683,21 @@ export const api = {
     return request<ApiCollectionResponse<ApiDiskusi>>(`/me/diskusi?page=${page}`);
   },
 
+  /**
+   * Diskusi yang membahas faskes dalam radius tertentu dari titik pengguna.
+   * Tidak dipaginasi — backend mengembalikan seluruh irisan, terdekat dulu.
+   */
+  async getNearbyDiscussions(
+    latitude: number,
+    longitude: number,
+    radius = 3
+  ): Promise<ApiDiskusi[]> {
+    const res = await request<ApiCollectionResponse<ApiDiskusi>>(
+      `/diskusi/nearby?latitude=${latitude}&longitude=${longitude}&radius=${radius}`
+    );
+    return res.data ?? [];
+  },
+
   async getDiscussionDetail(idDiskusi: number): Promise<ApiDiskusi> {
     const res = await request<ApiSingleResponse<ApiDiskusi>>(
       `/diskusi/${idDiskusi}`
@@ -699,6 +716,26 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     });
+    return res.data;
+  },
+
+  async updateDiscussion(
+    idDiskusi: number,
+    data: {
+      judul_diskusi: string;
+      kategori_diskusi?: string;
+      body: string;
+      id_faskes?: number | null;
+      image_path?: string[] | null;
+    }
+  ): Promise<ApiDiskusi> {
+    const res = await request<ApiSingleResponse<ApiDiskusi>>(
+      `/diskusi/${idDiskusi}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }
+    );
     return res.data;
   },
 

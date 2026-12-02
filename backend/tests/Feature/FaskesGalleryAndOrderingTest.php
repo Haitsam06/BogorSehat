@@ -228,9 +228,14 @@ class FaskesGalleryAndOrderingTest extends TestCase
         $this->assertNotNull($compact);
         $this->assertTrue($compact['has_igd']);
         $this->assertArrayNotHasKey('images', $compact);
-        $this->assertArrayNotHasKey('rating_avg', $compact);
         $this->assertArrayNotHasKey('fasilitas', $compact);
         $this->assertArrayHasKey('spesialisasi', $compact);
+        // Beranda merender kartu berating dari jalur compact, jadi rating
+        // harus tersedia di sini.
+        $this->assertArrayHasKey('rating_avg', $compact);
+        $this->assertArrayHasKey('rating_count', $compact);
+        // `link_maps` hanya dipakai tombol rute di halaman detail.
+        $this->assertArrayNotHasKey('link_maps', $compact);
 
         $full = collect($this->getJson('/api/faskes/nearby?latitude=-6.57451&longitude=106.628&radius=1')->assertOk()->json('data'))
             ->firstWhere('id_faskes', $target->id_faskes);
@@ -268,6 +273,24 @@ class FaskesGalleryAndOrderingTest extends TestCase
             'longitude' => 106.8,
             'images' => $images,
         ])->assertCreated()->json('data.id_faskes');
+    }
+
+    public function test_index_returns_igd_flag_without_shipping_facility_rows(): void
+    {
+        $this->seed();
+        $igd = Fasilitas::query()->create(['id_fasilitas' => 9002, 'nama_fasilitas' => 'Instalasi Gawat Darurat (IGD)']);
+
+        $target = Faskes::query()->where('kdppk', '0117R007')->firstOrFail();
+        $target->fasilitas()->attach($igd->id_fasilitas);
+
+        $rows = collect($this->getJson('/api/faskes?per_page=100')->assertOk()->json('data'));
+        $row = $rows->firstWhere('id_faskes', $target->id_faskes);
+
+        $this->assertNotNull($row);
+        // Boolean IGD tetap tersedia untuk kartu...
+        $this->assertTrue($row['has_igd']);
+        // ...tanpa mengirim ribuan baris fasilitas yang tidak dirender.
+        $this->assertArrayNotHasKey('fasilitas', $row);
     }
 
     /** @return array<string, string> */

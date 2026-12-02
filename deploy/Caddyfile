@@ -1,0 +1,49 @@
+# ---------------------------------------------------------------------------
+# Caddy: TLS otomatis untuk domain sslip.io.
+#
+# sslip.io memetakan `<ip-dengan-tanda-hubung>.sslip.io` ke IP tersebut,
+# jadi `178-83-181-229.sslip.io` mengarah ke VPS ini tanpa perlu beli domain.
+# Let's Encrypt menerbitkan sertifikat sungguhan untuk hostname itu karena
+# sslip.io ada di Public Suffix List — tidak ada rate-limit lintas pengguna.
+#
+# Ganti SITE_DOMAIN di .env kalau IP VPS berubah; Caddy mengambil ulang
+# sertifikat secara otomatis.
+# ---------------------------------------------------------------------------
+{
+	# Email untuk notifikasi Let's Encrypt (kedaluwarsa sertifikat, dsb).
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Header keamanan dasar. HSTS sengaja tidak dipasang agar bisa dibuka
+	# lewat http:// saat debugging tanpa terkunci di browser.
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# API Laravel.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# File unggahan publik (galeri faskes, lampiran). Disajikan langsung oleh
+	# Laravel agar aturan visibility dan path tetap satu sumber.
+	handle /storage/* {
+		reverse_proxy api:8080
+	}
+
+	# Sisanya: Next.js (SSR + aset statis).
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

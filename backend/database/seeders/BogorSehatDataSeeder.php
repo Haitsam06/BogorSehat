@@ -37,7 +37,9 @@ class BogorSehatDataSeeder extends Seeder
         $specializationLinks = [];
         $facilityLinks = [];
         foreach ($faskesData as $index => $row) {
-            $idFaskes = $index + 1;
+            // `id_faskes` eksplisit menjaga id tetap stabil saat baris CSV
+            // dihapus (nama file galeri dan data komunitas memakai id ini).
+            $idFaskes = (int) ($row['id_faskes'] ?? $index + 1);
             $latitude = (float) $row['latitude'];
             $longitude = (float) $row['longitude'];
             $faskesRows[] = [

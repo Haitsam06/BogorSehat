@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Eye,
   MapPin,
+  Pencil,
   Trash2,
   Flag,
   Share2,
@@ -40,6 +41,11 @@ export default function DiskusiCard({
     currentUser !== null &&
     currentUser !== undefined &&
     item.id_user === currentUser.id_user;
+  const canEdit =
+    isOwner ||
+    (currentUser !== null &&
+      currentUser !== undefined &&
+      currentUser.role_user === "admin");
   const authorName = item.user?.nama_user || "Warga Bogor";
   const initials = authorName
     .split(" ")
@@ -51,6 +57,11 @@ export default function DiskusiCard({
   const likesCount = item.jumlah_suka ?? 0;
   const viewsCount = item.jumlah_dilihat ?? 0;
   const faskesName = item.faskes_terkait?.nama_faskes;
+  // `jarak_faskes_km` hanya dikirim endpoint `/diskusi/nearby`.
+  const jarakFaskes =
+    typeof item.jarak_faskes_km === "number"
+      ? `${item.jarak_faskes_km.toFixed(1)} km`
+      : null;
 
   return (
     <div
@@ -73,6 +84,9 @@ export default function DiskusiCard({
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F4F3] text-[#007E7A] flex items-center gap-1">
               <MapPin className="w-3 h-3" />
               <span>{faskesName}</span>
+              {jarakFaskes && (
+                <span className="text-[#005F5C]/70 font-bold">· {jarakFaskes}</span>
+              )}
             </span>
           )}
         </div>
@@ -91,6 +105,16 @@ export default function DiskusiCard({
 
             {menuBuka && (
               <div className="absolute right-0 top-7 z-20 w-44 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 text-xs animate-in fade-in duration-100">
+                {canEdit && (
+                  <Link
+                    href={`/diskusi/${item.id_diskusi}/edit`}
+                    onClick={() => setMenuBuka(false)}
+                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-[#007E7A]" />
+                    <span>Edit Diskusi</span>
+                  </Link>
+                )}
                 {isOwner && onHapus ? (
                   <button
                     type="button"
