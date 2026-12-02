@@ -18,12 +18,12 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body
-        className="min-h-screen flex flex-col bg-white"
+        className="min-h-screen flex flex-col bg-white overflow-x-clip"
         suppressHydrationWarning
       >
         <FaskesProvider>
           <Navbar />
-          <main className="flex-1 flex flex-col min-h-0">{children}</main>
+          <main className="flex-1 flex flex-col min-h-0 overflow-x-clip">{children}</main>
           <FooterUtama />
         </FaskesProvider>
       </body>

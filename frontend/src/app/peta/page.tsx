@@ -435,7 +435,7 @@ export default function PetaInteraktifPage() {
                 {daftarSidebarTampil.map((faskes_item) => {
                   const sedang_dipilih =
                     faskes_terpilih?.id_faskes === faskes_item.id_faskes;
-                  const { iconBgClass, Icon } = getFaskesVisual(
+                  const { iconBgClass, labelColorClass, Icon } = getFaskesVisual(
                     faskes_item.kategori_faskes
                   );
 
@@ -463,8 +463,8 @@ export default function PetaInteraktifPage() {
                             >
                               {faskes_item.nama_faskes}
                             </h3>
-                            <p className="text-[9px] text-slate-400 font-medium leading-tight mt-0.5">
-                              {faskes_item.jarak_km} • {faskes_item.kecamatan}
+                            <p className="text-[9px] text-slate-400 font-medium leading-tight mt-0.5 truncate">
+                              <span className={`font-bold ${labelColorClass}`}>{faskes_item.label_singkat_kategori}</span> • {faskes_item.jarak_km} • {faskes_item.kecamatan}
                             </p>
                           </div>
                         </div>
@@ -518,43 +518,45 @@ export default function PetaInteraktifPage() {
           <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3 transition-all">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {(() => {
-                const { iconBgClass, Icon } = getFaskesVisual(faskes_terpilih.kategori_faskes);
+                const { iconBgClass, labelColorClass, badgeClass, Icon } = getFaskesVisual(faskes_terpilih.kategori_faskes);
                 return (
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm ${iconBgClass}`}>
-                    <Icon className="w-4 h-4" />
-                  </div>
+                  <>
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm ${iconBgClass}`}>
+                      <Icon className="w-4 h-4" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 leading-none mb-0.5">
+                        <span className={`px-1.5 py-[1px] rounded border text-[9px] font-extrabold uppercase tracking-wider ${badgeClass} ${labelColorClass}`}>
+                          {faskes_terpilih.label_singkat_kategori.replace("\n", " ")}
+                        </span>
+                        <span
+                          className={`px-1 py-[1px] rounded text-[8px] font-bold border leading-none ${BPJS_STATUS_CLASS[faskes_terpilih.bpjs_status]}`}
+                        >
+                          {BPJS_STATUS_SHORT[faskes_terpilih.bpjs_status]}
+                        </span>
+                        {faskes_terpilih.status_igd_24jam && (
+                          <span className="px-1 py-[1px] rounded bg-rose-50 text-rose-700 text-[8px] font-bold border border-rose-200 leading-none">
+                            UGD 24 Jam
+                          </span>
+                        )}
+                      </div>
+
+                      <Link
+                        href={`/faskes/${faskes_terpilih.slug_faskes}`}
+                        className="text-xs sm:text-sm font-extrabold text-slate-900 hover:text-[#007E7A] transition line-clamp-1 block leading-snug"
+                      >
+                        {faskes_terpilih.nama_faskes}
+                      </Link>
+
+                      <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5 flex items-center gap-1">
+                        <MapPin className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                        <span className="truncate">{faskes_terpilih.alamat_lengkap}</span>
+                      </p>
+                    </div>
+                  </>
                 );
               })()}
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 leading-none mb-0.5">
-                  <span className="text-[9px] font-extrabold text-[#007E7A] uppercase tracking-wider">
-                    {faskes_terpilih.label_singkat_kategori.replace("\n", " ")}
-                  </span>
-                  <span
-                    className={`px-1 py-[1px] rounded text-[8px] font-bold border leading-none ${BPJS_STATUS_CLASS[faskes_terpilih.bpjs_status]}`}
-                  >
-                    {BPJS_STATUS_SHORT[faskes_terpilih.bpjs_status]}
-                  </span>
-                  {faskes_terpilih.status_igd_24jam && (
-                    <span className="px-1 py-[1px] rounded bg-rose-50 text-rose-700 text-[8px] font-bold border border-rose-200 leading-none">
-                      UGD 24 Jam
-                    </span>
-                  )}
-                </div>
-
-                <Link
-                  href={`/faskes/${faskes_terpilih.slug_faskes}`}
-                  className="text-xs sm:text-sm font-extrabold text-slate-900 hover:text-[#007E7A] transition line-clamp-1 block leading-snug"
-                >
-                  {faskes_terpilih.nama_faskes}
-                </Link>
-
-                <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5 flex items-center gap-1">
-                  <MapPin className="w-2.5 h-2.5 text-slate-400 shrink-0" />
-                  <span className="truncate">{faskes_terpilih.alamat_lengkap}</span>
-                </p>
-              </div>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0 pl-1">

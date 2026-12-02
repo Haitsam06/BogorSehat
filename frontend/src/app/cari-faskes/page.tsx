@@ -157,11 +157,30 @@ const daftar_pilihan_kecamatan = [
 ];
 
 const daftar_pilihan_kategori = [
-  "Rumah Sakit",
-  "Puskesmas",
-  "Klinik",
-  "Apotek",
+  { value: "Rumah Sakit", label: "Rumah Sakit" },
+  { value: "Puskesmas", label: "Puskesmas" },
+  { value: "Klinik", label: "Semua Klinik" },
+  { value: "KLINIK PRATAMA", label: "Klinik Pratama" },
+  { value: "Klinik Utama", label: "Klinik Utama" },
+  { value: "DOKTER PRAKTIK PERORANGAN", label: "Dokter Praktik Perorangan" },
+  { value: "DOKTER UMUM", label: "Dokter Umum" },
+  { value: "DOKTER GIGI", label: "Dokter Gigi" },
+  { value: "Apotek", label: "Apotek" },
+  { value: "OPTIK", label: "Optik" },
+  { value: "Laboratorium", label: "Laboratorium Medis" },
+  { value: "JEJARING", label: "Jejaring" },
 ];
+
+function normalkanKategoriUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "ALL";
+  const matched = daftar_pilihan_kategori.find(
+    (opsi) =>
+      opsi.value.toLowerCase() === trimmed.toLowerCase() ||
+      opsi.label.toLowerCase() === trimmed.toLowerCase()
+  );
+  return matched ? matched.value : trimmed;
+}
 
 function CariFaskesKonten() {
   const router = useRouter();
@@ -179,7 +198,9 @@ function CariFaskesKonten() {
   const [kataKunciDebounce, setKataKunciDebounce] = useState(cariDariUrl);
   const [filter_wilayah, set_filter_wilayah] = useState("ALL");
   const [filter_kecamatan, set_filter_kecamatan] = useState("ALL");
-  const [filter_kategori, set_filter_kategori] = useState(kategoriDariUrl || "ALL");
+  const [filter_kategori, set_filter_kategori] = useState(() =>
+    kategoriDariUrl ? normalkanKategoriUrl(kategoriDariUrl) : "ALL"
+  );
   const [filter_poli_aktif, set_filter_poli_aktif] = useState(poliDariUrl || "ALL");
   const [filter_fasilitas_aktif, set_filter_fasilitas_aktif] = useState(
     fasilitasDariUrl || "ALL"
@@ -199,7 +220,7 @@ function CariFaskesKonten() {
   // Sinkronkan filter jika URL query berubah
   useEffect(() => {
     if (kategoriDariUrl) {
-      set_filter_kategori(kategoriDariUrl);
+      set_filter_kategori(normalkanKategoriUrl(kategoriDariUrl));
     }
   }, [kategoriDariUrl]);
 

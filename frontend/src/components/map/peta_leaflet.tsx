@@ -107,10 +107,11 @@ function createMarkerIcon(
 }
 
 function buildTooltipHtml(faskes_item: DataFaskesItem): string {
+  const { hexColor } = getFaskesVisual(faskes_item.kategori_faskes);
   return `
     <div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-        <span style="font-size:9px;font-weight:800;color:#007E7A;text-transform:uppercase;">${escapeHtml(
+        <span style="font-size:9px;font-weight:800;color:${hexColor};text-transform:uppercase;">${escapeHtml(
     faskes_item.kategori_faskes
   )}</span>
         <span style="padding:1px 7px;border-radius:9999px;background:#FEF3C7;color:#92400E;font-size:10px;font-weight:800;">${escapeHtml(
@@ -746,25 +747,43 @@ export default function PetaLeaflet({
 
       {/* Legenda Peta Spasial */}
       {tampilkan_legenda && (
-        <div className="absolute bottom-6 left-6 z-[400] bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/80 p-3.5 space-y-2 text-xs">
-          <div className="font-extrabold text-slate-900 flex items-center justify-between gap-4">
-            <span>Legenda Peta Spasial</span>
+        <div className="absolute bottom-3 left-3 sm:bottom-5 sm:left-5 z-[400] max-w-[calc(100%-1.5rem)] bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/80 p-3 space-y-1.5 text-[11px]">
+          <div className="font-extrabold text-slate-900">
+            Legenda Peta Spasial
           </div>
-          <div className="flex items-center gap-2 text-slate-600">
-            <span className="w-3 h-3 rounded-full bg-[#DC2626] inline-block shrink-0 shadow-xs" />
-            <span>Rumah Sakit / IGD 24 Jam (H)</span>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-600">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#E11D48] inline-block shrink-0" />
+              <span>Rumah Sakit</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#007E7A] inline-block shrink-0" />
+              <span>Puskesmas</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] inline-block shrink-0" />
+              <span>Klinik Pratama</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB] inline-block shrink-0" />
+              <span>Klinik Utama</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#059669] inline-block shrink-0" />
+              <span>Apotek</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#9333EA] inline-block shrink-0" />
+              <span>Dokter / Gigi</span>
+            </div>
+            <div className="flex items-center gap-1.5 col-span-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0891B2] inline-block shrink-0" />
+              <span>Optik, Lab &amp; Jejaring</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-slate-600">
-            <span className="w-3 h-3 rounded-full bg-[#007E7A] inline-block shrink-0 shadow-xs" />
-            <span>Puskesmas / Klinik Pratama (+)</span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-600">
-            <span className="w-3 h-3 rounded-full bg-[#D97706] inline-block shrink-0 shadow-xs" />
-            <span>Apotek &amp; Lainnya</span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-600">
-            <span className="w-3 h-3 rounded-full bg-[#007E7A] border-2 border-white shadow-xs inline-block shrink-0" />
-            <span>Posisi Anda ({lokasiPengguna.nama_jalan})</span>
+          <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100 text-slate-600">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#007E7A] ring-2 ring-white shadow-xs inline-block shrink-0" />
+            <span className="truncate">Posisi Anda ({lokasiPengguna.nama_jalan})</span>
           </div>
         </div>
       )}

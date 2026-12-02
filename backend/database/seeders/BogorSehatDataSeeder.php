@@ -44,7 +44,7 @@ class BogorSehatDataSeeder extends Seeder
                 'id_faskes' => $idFaskes,
                 'kdppk' => trim($row['kdppk']),
                 'nama_faskes' => trim($row['nama_faskes']),
-                'jenis_faskes' => trim($row['jenis_faskes']) ?: null,
+                'jenis_faskes' => $this->resolveJenisFaskes($row),
                 'kelas_faskes' => trim($row['kelas_faskes']) ?: null,
                 'alamat_faskes' => preg_replace('/\s+/', ' ', trim($row['alamat_faskes'])),
                 'provinsi' => 'JAWA BARAT',
@@ -135,6 +135,22 @@ class BogorSehatDataSeeder extends Seeder
     private function csvList(?string $value): array
     {
         return array_values(array_filter(array_map('trim', explode(',', (string) $value)), static fn (string $item): bool => $item !== ''));
+    }
+
+    private function resolveJenisFaskes(array $row): ?string
+    {
+        $jenis = trim((string) ($row['jenis_faskes'] ?? ''));
+        if ($jenis !== '') {
+            return $jenis;
+        }
+
+        $nama = Str::upper(trim((string) ($row['nama_faskes'] ?? '')));
+        $kdppk = Str::upper(trim((string) ($row['kdppk'] ?? '')));
+        if (str_contains($nama, 'KLINIK') || str_starts_with($nama, 'KURI ') || str_starts_with($nama, 'KU ') || preg_match('/S\d{3}$/', $kdppk) === 1) {
+            return 'KLINIK UTAMA';
+        }
+
+        return null;
     }
 
     /**

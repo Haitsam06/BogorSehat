@@ -18,12 +18,12 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Stethoscope,
   MessageSquare,
   X,
 } from "lucide-react";
 import type { DataFaskesItem } from "@/data/data_faskes";
 import PetaLeaflet from "@/components/map/peta_leaflet";
+import { getFaskesVisual } from "@/components/ui/faskes_thumbnail";
 import ModalReportFaskes from "@/components/faskes/ModalReportFaskes";
 import FaskesImageCarousel from "@/components/faskes/FaskesImageCarousel";
 import StarRating from "@/components/ui/StarRating";
@@ -424,8 +424,8 @@ export default function DetailFaskesPage({
       {/* Kartu Header Fasilitas */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-[#D9F2F0] text-[#007E7A] uppercase">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`px-2.5 py-0.5 rounded-md border text-[10px] font-bold uppercase ${getFaskesVisual(faskesItem.kategori_faskes).badgeClass}`}>
               {faskesItem.kategori_faskes}
             </span>
             <span
@@ -842,29 +842,32 @@ export default function DetailFaskesPage({
               <h3 className="text-sm font-extrabold text-slate-900">
                 Poliklinik &amp; Spesialisasi
               </h3>
-              {faskesItem.daftar_poli.length > 0 && (
+              {rawApiFaskes?.spesialisasi && rawApiFaskes.spesialisasi.length > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-[#E6F4F3] text-[#007E7A] text-[10px] font-extrabold shrink-0">
-                  {faskesItem.daftar_poli.length}
+                  {rawApiFaskes.spesialisasi.length}
                 </span>
               )}
             </div>
-            {faskesItem.daftar_poli.length === 0 ? (
+            {!rawApiFaskes?.spesialisasi || rawApiFaskes.spesialisasi.length === 0 ? (
               <p className="text-xs text-slate-400 italic">
                 Belum ada data poliklinik &amp; spesialisasi tercatat.
               </p>
             ) : (
               <div className="max-h-[280px] overflow-y-auto pr-1.5 space-y-2">
-                {faskesItem.daftar_poli.map((namaPoli) => (
+                {rawApiFaskes.spesialisasi.map((spes) => (
                   <div
-                    key={namaPoli}
+                    key={spes.id_spesialisasi}
                     className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-[#E6F4F3] text-[#007E7A] flex items-center justify-center shrink-0">
-                      <Stethoscope className="w-4 h-4" />
+                    <div
+                      className="min-w-[2.25rem] h-8 px-1 rounded-lg bg-[#E6F4F3] text-[#007E7A] flex items-center justify-center shrink-0 text-[10px] font-extrabold tracking-tight uppercase"
+                      title={spes.nama_spesialisasi}
+                    >
+                      {spes.id_spesialisasi.slice(0, 3)}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span className="text-xs font-bold text-slate-800 leading-snug">
-                        {namaPoli}
+                        {spes.nama_spesialisasi}
                       </span>
                       <span
                         className={`px-1.5 py-0.5 rounded border text-[9px] font-extrabold leading-none ${BPJS_STATUS_CLASS[faskesItem.bpjs_status]}`}

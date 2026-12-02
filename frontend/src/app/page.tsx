@@ -131,7 +131,7 @@ export default function BerandaPage() {
   };
 
   return (
-    <div className="w-full pb-16 bg-white">
+    <div className="w-full pb-16 bg-white overflow-x-clip">
       {/* =====================================================================
           1. HERO SECTION (Teks di Depan Menimpa Background Gambar Siluet)
          ===================================================================== */}
@@ -303,7 +303,7 @@ export default function BerandaPage() {
            ===================================================================== */}
         <AnimasiScroll arah="skala" durasi_ms={700}>
           <section className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_4px_25px_rgba(0,0,0,0.03)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-lg transition-shadow duration-300">
-            <div className="lg:col-span-6 p-6 sm:p-9 flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-6 p-6 sm:p-9 flex flex-col justify-between space-y-6 min-w-0">
               <div className="space-y-4">
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
                   Pantau Sebaran &amp; Kapasitas Faskes
@@ -347,7 +347,7 @@ export default function BerandaPage() {
             </div>
 
             {/* Pratinjau Leaflet Map */}
-            <div className="lg:col-span-6 relative h-[380px] lg:h-auto min-h-[380px] bg-slate-100 overflow-hidden">
+            <div className="lg:col-span-6 relative h-[380px] lg:h-auto min-h-[380px] bg-slate-100 overflow-hidden min-w-0">
               {diluarBogor && (
                 <div className="absolute top-3 left-3 z-[400] rounded-full border border-amber-200 bg-amber-50/95 backdrop-blur-sm px-3 py-1 text-[11px] font-semibold text-amber-800 shadow-sm flex items-center gap-1.5">
                   <MapPin className="w-3 h-3 text-amber-700" />
@@ -510,7 +510,7 @@ export default function BerandaPage() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
         >
           {/* Kiri: Banner Darurat IGD 24 Jam (5 cols) */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             <AnimasiScroll arah="kiri" durasi_ms={700} className="h-full">
               <div className="h-full rounded-3xl bg-gradient-to-br from-[#005B5C] via-[#006E6D] to-[#00837B] text-white p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-[0_8px_30px_rgba(0,126,122,0.18)]">
                 <div className="space-y-4">
@@ -555,7 +555,7 @@ export default function BerandaPage() {
           </div>
 
           {/* Kanan: Pertanyaan Umum / FAQ Warga (7 cols) */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 min-w-0">
             <AnimasiScroll arah="kanan" durasi_ms={700} className="h-full">
               <div className="h-full bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-[0_4px_25px_rgba(0,0,0,0.03)] space-y-4 flex flex-col justify-between">
                 <div>

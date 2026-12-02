@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { BPJS_STATUS_CLASS, BPJS_STATUS_SHORT } from "@/lib/bpjsStatus";
 import type { DataFaskesItem } from "@/data/data_faskes";
-import { FaskesThumbnail } from "@/components/ui/faskes_thumbnail";
+import { FaskesThumbnail, getFaskesVisual } from "@/components/ui/faskes_thumbnail";
 import StarRating from "@/components/ui/StarRating";
 
 interface FaskesCardProps {
@@ -28,11 +28,12 @@ export default function FaskesCard({
   className = "",
 }: FaskesCardProps) {
   const detailHref = `/faskes/${faskes.slug_faskes}`;
+  const { badgeClass } = getFaskesVisual(faskes.kategori_faskes);
 
   if (variant === "home") {
     return (
       <div
-        className={`bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition group ${className}`}
+        className={`min-w-0 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition group ${className}`}
       >
         <div>
           {/* Thumbnail Faskes */}
@@ -53,10 +54,10 @@ export default function FaskesCard({
 
           <div className="p-5 pb-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#007E7A]">
+              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wider truncate ${badgeClass}`}>
                 {faskes.kategori_faskes}
               </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0">
                 {faskes.kelas_faskes}
               </span>
             </div>
@@ -68,9 +69,9 @@ export default function FaskesCard({
               {faskes.nama_faskes}
             </Link>
 
-            <div className="flex items-start gap-1.5 text-[11px] text-slate-500 leading-relaxed line-clamp-1">
+            <div className="flex items-start gap-1.5 text-[11px] text-slate-500 leading-relaxed min-w-0">
               <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-              <span>{faskes.alamat_lengkap}</span>
+              <span className="line-clamp-1 min-w-0">{faskes.alamat_lengkap}</span>
             </div>
           </div>
         </div>
@@ -100,7 +101,7 @@ export default function FaskesCard({
   // Variant "grid" (default untuk Direktori / Pencarian Faskes)
   return (
     <div
-      className={`bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:border-slate-300 transition ${className}`}
+      className={`min-w-0 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:border-slate-300 transition ${className}`}
     >
       <div>
         <Link
@@ -120,12 +121,12 @@ export default function FaskesCard({
 
         <div className="p-4 sm:p-5 pb-3 space-y-2.5">
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#007E7A] block">
+            <span className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wider ${badgeClass}`}>
               {faskes.kategori_faskes}
             </span>
             <Link
               href={detailHref}
-              className="text-sm sm:text-base font-extrabold text-slate-900 hover:text-[#007E7A] transition mt-0.5 block line-clamp-1"
+              className="text-sm sm:text-base font-extrabold text-slate-900 hover:text-[#007E7A] transition mt-1 block line-clamp-1"
             >
               {faskes.nama_faskes}
             </Link>
@@ -135,7 +136,7 @@ export default function FaskesCard({
             {faskes.alamat_lengkap}
           </p>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <StarRating
               rating={faskes.sudah_dirating ? parseFloat(faskes.rating_faskes) : 0}
               jumlahUlasan={faskes.jumlah_ulasan}

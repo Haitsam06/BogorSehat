@@ -345,6 +345,43 @@ async function request<T>(
 // Data Adapter: ApiFaskes -> DataFaskesItem
 // -------------------------------------------------------------
 
+function inferJenisFaskes(api: ApiFaskes): string {
+  const raw = api.jenis_faskes?.trim();
+  if (raw) return raw;
+
+  const nama = api.nama_faskes.toUpperCase();
+  const kode = (api.kdppk || "").toUpperCase();
+
+  if (
+    nama.includes("RUMAH SAKIT") ||
+    nama.startsWith("RS ") ||
+    nama.startsWith("RSUD") ||
+    nama.startsWith("RSIA")
+  ) {
+    return "Rumah Sakit";
+  }
+  if (nama.includes("PUSKESMAS")) return "Puskesmas";
+  if (
+    nama.includes("KLINIK UTAMA") ||
+    nama.startsWith("KURI ") ||
+    nama.startsWith("KU ") ||
+    /S\d{3}$/.test(kode)
+  ) {
+    return "Klinik Utama";
+  }
+  if (nama.includes("KLINIK")) return "Klinik";
+  if (nama.includes("APOTEK")) return "Apotek";
+  if (nama.includes("OPTIK")) return "Optik";
+  if (nama.startsWith("DRG.") || nama.includes("DOKTER GIGI")) {
+    return "Dokter Gigi";
+  }
+  if (nama.startsWith("DR.") || nama.startsWith("DR ")) {
+    return "Dokter Praktik Perorangan";
+  }
+
+  return "Faskes";
+}
+
 export function mapApiFaskesToItem(
   api: ApiFaskes,
   _indexFallback = 0
@@ -393,13 +430,15 @@ export function mapApiFaskesToItem(
   const ratingCount = api.rating_count ?? 0;
   const sudahDirating = ratingCount > 0;
 
+  const jenisFaskesTampil = inferJenisFaskes(api);
+
   return {
     id_faskes: api.id_faskes,
     slug_faskes: String(api.id_faskes),
     kode_kemenkes: api.kdppk || "-",
     nama_faskes: api.nama_faskes,
-    kategori_faskes: api.jenis_faskes || "Faskes",
-    label_singkat_kategori: api.jenis_faskes || "Faskes",
+    kategori_faskes: jenisFaskesTampil,
+    label_singkat_kategori: jenisFaskesTampil,
     kelas_faskes: api.kelas_faskes ? `Kelas ${api.kelas_faskes}` : "-",
     alamat_lengkap: api.alamat_faskes,
     kecamatan: api.kecamatan || "",
