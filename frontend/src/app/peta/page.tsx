@@ -20,12 +20,8 @@ import {
   Radar,
   SlidersHorizontal,
   Building2,
-  Route,
-  Crosshair,
   RotateCcw,
   Search,
-  LocateFixed,
-  ArrowRight,
 } from "lucide-react";
 import type { DataFaskesItem } from "@/data/data_faskes";
 import { lokasi_default_pengguna } from "@/data/data_faskes";
@@ -537,6 +533,8 @@ function PetaInteraktifKonten() {
       asalLabel: titikAsalAktif.label,
       tujuan: [tujuanRute.latitude, tujuanRute.longitude],
       tujuanLabel: tujuanRute.nama_faskes,
+      jarakTeks: formatJarakRute(hasilRute.jarakMeter),
+      durasiTeks: formatDurasiRute(hasilRute.durasiDetik),
       isEstimasi: hasilRute.sumber === "estimasi",
     };
   }, [hasilRute, tujuanRute, titikAsalAktif]);
@@ -611,13 +609,12 @@ function PetaInteraktifKonten() {
               setTabSidebar("jelajah");
               resetRute();
             }}
-            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center transition ${
               tabSidebar === "jelajah"
                 ? "bg-white text-[#007E7A] shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <MapPin className="w-3.5 h-3.5" />
             <span>Jelajah</span>
           </button>
           <button
@@ -628,13 +625,12 @@ function PetaInteraktifKonten() {
                 setTujuanRute(faskes_terpilih);
               }
             }}
-            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center transition ${
               tabSidebar === "rute"
                 ? "bg-white text-[#007E7A] shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Route className="w-3.5 h-3.5" />
             <span>Cari Rute</span>
           </button>
         </div>
@@ -865,9 +861,8 @@ function PetaInteraktifKonten() {
                             e.stopPropagation();
                             jalankanPencarianRute(faskes_item);
                           }}
-                          className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-[#007E7A] text-[#007E7A] hover:text-white text-[9px] font-extrabold flex items-center gap-1 transition"
+                          className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-[#007E7A] text-[#007E7A] hover:text-white text-[9px] font-extrabold transition"
                         >
-                          <Navigation className="w-2.5 h-2.5" />
                           <span>Lihat Rute</span>
                         </button>
                       </div>
@@ -928,10 +923,9 @@ function PetaInteraktifKonten() {
                       });
                     }
                   }}
-                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-[#007E7A] text-[10px] font-bold text-[#007E7A] flex items-center gap-1 transition"
+                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-[#007E7A] text-[10px] font-bold text-[#007E7A] transition"
                   title="Gunakan GPS perangkat"
                 >
-                  <LocateFixed className="w-2.5 h-2.5" />
                   <span>{memuatGPS ? "GPS..." : "GPS"}</span>
                 </button>
                 <button
@@ -941,14 +935,13 @@ function PetaInteraktifKonten() {
                     setModePilihTitikAsal(next);
                     if (next) setPanelMobileTerbuka(false);
                   }}
-                  className={`px-2 py-0.5 rounded-md border text-[10px] font-bold flex items-center gap-1 transition ${
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-bold transition ${
                     modePilihTitikAsal
                       ? "bg-[#007E7A] border-[#007E7A] text-white"
                       : "bg-white border-slate-200 hover:border-[#007E7A] text-slate-700"
                   }`}
                   title="Klik langsung pada peta untuk menentukan titik awal"
                 >
-                  <Crosshair className="w-2.5 h-2.5" />
                   <span>Pilih Peta</span>
                 </button>
               </div>
@@ -1041,7 +1034,6 @@ function PetaInteraktifKonten() {
                           {f.kategori_faskes} • {f.kecamatan}
                         </div>
                       </div>
-                      <ArrowRight className="w-3 h-3 text-[#007E7A] shrink-0" />
                     </button>
                   ))
                 )}
@@ -1062,10 +1054,7 @@ function PetaInteraktifKonten() {
                 <span>Menghitung Rute...</span>
               </>
             ) : (
-              <>
-                <Navigation className="w-3.5 h-3.5" />
-                <span>Tampilkan Rute di Peta</span>
-              </>
+              <span>Tampilkan Rute di Peta</span>
             )}
           </button>
 
@@ -1107,9 +1096,8 @@ function PetaInteraktifKonten() {
                   href={googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-1.5 px-3 rounded-lg bg-white border border-slate-200 hover:border-[#007E7A] text-[#007E7A] text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-1.5 px-3 rounded-lg bg-white border border-slate-200 hover:border-[#007E7A] text-[#007E7A] text-[11px] font-bold flex items-center justify-center transition"
                 >
-                  <ExternalLink className="w-3 h-3" />
                   <span>Arahkan (Google Maps)</span>
                 </a>
               )}
@@ -1161,7 +1149,6 @@ function PetaInteraktifKonten() {
       {/* Banner instruksi klik peta untuk titik awal */}
       {modePilihTitikAsal && (
         <div className="absolute top-14 lg:top-3 left-1/2 -translate-x-1/2 z-30 rounded-full border border-[#007E7A] bg-[#007E7A] px-4 py-1.5 text-[11px] font-bold text-white shadow-lg flex items-center gap-2">
-          <Crosshair className="w-3.5 h-3.5" />
           <span>Klik pada peta untuk memilih titik awal rute</span>
           <button
             type="button"
@@ -1243,7 +1230,6 @@ function PetaInteraktifKonten() {
           }}
           className="pointer-events-auto px-3 py-2 rounded-xl bg-[#007E7A] text-white shadow-md text-xs font-bold flex items-center gap-1.5"
         >
-          <Route className="w-3.5 h-3.5" />
           <span>Cari Rute</span>
         </button>
       </div>

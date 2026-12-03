@@ -25,6 +25,8 @@ export interface RutePetaConfig {
   asalLabel?: string;
   tujuan: [number, number];
   tujuanLabel?: string;
+  jarakTeks?: string;
+  durasiTeks?: string;
   isEstimasi?: boolean;
 }
 
@@ -700,8 +702,8 @@ export default function PetaLeaflet({
     layerGroup.clearLayers();
     if (!rute_aktif || rute_aktif.coordinates.length < 2) return;
 
-    // Casing putih/gelap tipis agar jalur tetap kontras di atas peta
-    L.polyline(rute_aktif.coordinates, {
+    // Casing tipis agar jalur tetap kontras di atas peta
+    const casingLine = L.polyline(rute_aktif.coordinates, {
       color: "#0F172A",
       weight: 8,
       opacity: 0.18,
@@ -717,6 +719,29 @@ export default function PetaLeaflet({
       lineJoin: "round",
       dashArray: rute_aktif.isEstimasi ? "8, 8" : undefined,
     }).addTo(layerGroup);
+
+    if (rute_aktif.jarakTeks || rute_aktif.durasiTeks) {
+      const infoUtama = [rute_aktif.durasiTeks, rute_aktif.jarakTeks]
+        .filter(Boolean)
+        .join(" • ");
+      const subInfo = rute_aktif.isEstimasi
+        ? "Estimasi garis lurus"
+        : "Estimasi rute perjalanan";
+      const tooltipHtml = `
+        <div style="font-size:12px;font-weight:800;color:#0f172a;line-height:1.25;">${escapeHtml(
+          infoUtama
+        )}</div>
+        <div style="font-size:10px;color:#64748b;margin-top:2px;">${subInfo}</div>
+      `;
+      const tooltipOpts: LType.TooltipOptions = {
+        sticky: true,
+        direction: "top",
+        offset: [0, -8],
+        className: "tooltip_faskes_custom",
+      };
+      routeLine.bindTooltip(tooltipHtml, tooltipOpts);
+      casingLine.bindTooltip(tooltipHtml, tooltipOpts);
+    }
 
     const ikonAsal = L.divIcon({
       className: "pin_asal_rute",
