@@ -126,26 +126,69 @@ function createMarkerIcon(
 }
 
 function buildTooltipHtml(faskes_item: DataFaskesItem): string {
-  const { hexColor } = getFaskesVisual(faskes_item.kategori_faskes);
+  const { hexColor, svgInner } = getFaskesVisual(faskes_item.kategori_faskes);
+  const jumlahPoli = faskes_item.daftar_poli?.length ?? 0;
+  const wilayahTeks =
+    faskes_item.wilayah_kota_kab === "KOTA_BOGOR" ? "Kota Bogor" : "Kab. Bogor";
+  const kelasTeks =
+    faskes_item.kelas_faskes && faskes_item.kelas_faskes !== "-"
+      ? ` ${faskes_item.kelas_faskes}`
+      : "";
+  const deskripsiSingkat = `${faskes_item.kategori_faskes}${kelasTeks} di ${
+    faskes_item.kecamatan ? `Kec. ${faskes_item.kecamatan}, ` : ""
+  }${wilayahTeks}.`;
+  const punyaGambar = Boolean(
+    faskes_item.gambar_faskes && faskes_item.gambar_faskes.trim() !== ""
+  );
+
   return `
     <div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-        <span style="font-size:9px;font-weight:800;color:${hexColor};text-transform:uppercase;">${escapeHtml(
+      <div style="position:relative;width:100%;height:84px;border-radius:10px;overflow:hidden;margin-bottom:8px;background:${hexColor}14;border:1px solid #e2e8f0;">
+        ${
+          punyaGambar
+            ? `<img src="${escapeHtml(faskes_item.gambar_faskes)}" alt="${escapeHtml(
+                faskes_item.nama_faskes
+              )}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='flex';}" />`
+            : ""
+        }
+        <div style="width:100%;height:100%;display:${
+          punyaGambar ? "none" : "flex"
+        };flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(135deg, ${hexColor}18, ${hexColor}08);">
+          <div style="width:32px;height:32px;border-radius:10px;background:${hexColor};color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px ${hexColor}40;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${svgInner}</svg>
+          </div>
+          <span style="font-size:8px;font-weight:800;color:${hexColor};text-transform:uppercase;letter-spacing:0.04em;">${escapeHtml(
     faskes_item.kategori_faskes
   )}</span>
-        <span style="padding:1px 7px;border-radius:9999px;background:#FEF3C7;color:#92400E;font-size:10px;font-weight:800;">${escapeHtml(
+        </div>
+        <span style="position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:9999px;background:rgba(255,255,255,0.95);color:#007E7A;font-size:9px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.12);">${escapeHtml(
     faskes_item.jarak_km
   )}</span>
       </div>
-      <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:2px;">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+        <span style="font-size:9px;font-weight:800;color:${hexColor};text-transform:uppercase;">${escapeHtml(
+    faskes_item.kategori_faskes
+  )}</span>
+        ${
+          jumlahPoli > 0
+            ? `<span style="padding:1.5px 6px;border-radius:9999px;background:#E6F4F3;color:#007E7A;font-size:9px;font-weight:800;">${jumlahPoli} Poli Tersedia</span>`
+            : ""
+        }
+      </div>
+
+      <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:2px;line-height:1.25;">
         ${escapeHtml(faskes_item.nama_faskes)}
       </div>
-      <div style="font-size:10px;color:#64748b;margin-bottom:6px;line-height:1.3;">
+      <div style="font-size:10px;color:#334155;font-weight:600;margin-bottom:2px;line-height:1.3;">
+        ${escapeHtml(deskripsiSingkat)}
+      </div>
+      <div style="font-size:10px;color:#64748b;margin-bottom:6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
         ${escapeHtml(faskes_item.alamat_lengkap)}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;">
         ${faskes_item.bpjs_status === "mendukung"
-      ? `<span style="padding:2px 6px;border-radius:4px;background:#DCFCE7;color:#166534;font-size:9px;font-weight:800;">✓ BPJS Aktif</span>`
+      ? `<span style="padding:2px 6px;border-radius:4px;background:#DCFCE7;color:#166534;font-size:9px;font-weight:800;">BPJS Aktif</span>`
       : faskes_item.bpjs_status === "dalam_proses"
         ? `<span style="padding:2px 6px;border-radius:4px;background:#FEF3C7;color:#92400E;font-size:9px;font-weight:800;">Proses BPJS</span>`
         : `<span style="padding:2px 6px;border-radius:4px;background:#E2E8F0;color:#475569;font-size:9px;font-weight:800;">Non-BPJS</span>`

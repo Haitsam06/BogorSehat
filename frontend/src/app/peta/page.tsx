@@ -21,9 +21,6 @@ import {
   SlidersHorizontal,
   Building2,
   Route,
-  Car,
-  Bike,
-  Footprints,
   Crosshair,
   RotateCcw,
   Search,
@@ -48,13 +45,13 @@ import { api, mapApiFaskesToItem, messageFromError } from "@/lib/api";
 import { BPJS_STATUS_CLASS, BPJS_STATUS_SHORT } from "@/lib/bpjsStatus";
 import { useFaskes } from "@/context/FaskesContext";
 import {
+  buildGoogleMapsDirectionsUrl,
   cariLokasiBogor,
   cariRuteJalan,
   formatDurasiRute,
   formatJarakRute,
   HasilRute,
   TitikKoordinat,
-  TransportMode,
 } from "@/lib/routing";
 
 function hitungJarakKm(
@@ -86,8 +83,7 @@ function PetaInteraktifKonten() {
   const [daftarFaskes, setDaftarFaskes] = useState<DataFaskesItem[]>([]);
   const [pesanKesalahan, setPesanKesalahan] = useState<string | null>(null);
   const [kata_kunci_lokasi, set_kata_kunci_lokasi] = useState("");
-  const [radiusKm, setRadiusKm] = useState<number>(5);
-  const [tampilBuffer, setTampilBuffer] = useState<boolean>(true);
+  const [radiusKm, setRadiusKm] = useState<number>(3);
   const [hanyaDalamRadius, setHanyaDalamRadius] = useState<boolean>(false);
   const [faskes_terpilih, set_faskes_terpilih] =
     useState<DataFaskesItem | null>(null);
@@ -117,8 +113,6 @@ function PetaInteraktifKonten() {
 
   const [tujuanRute, setTujuanRute] = useState<DataFaskesItem | null>(null);
   const [kataKunciTujuan, setKataKunciTujuan] = useState("");
-  const [modeTransportasi, setModeTransportasi] =
-    useState<TransportMode>("driving");
   const [hasilRute, setHasilRute] = useState<HasilRute | null>(null);
   const [sedangHitungRute, setSedangHitungRute] = useState(false);
   const [errorRute, setErrorRute] = useState<string | null>(null);
@@ -181,7 +175,7 @@ function PetaInteraktifKonten() {
           ? lokasiPengguna.longitude
           : BOGOR_DEFAULT_CENTER[1];
 
-        const res = await api.getNearbyFaskes(lat, lng, 50, { compact: true });
+        const res = await api.getNearbyFaskes(lat, lng, 50);
 
         if (aktif && res && res.length > 0) {
           const mapped = res.map((f, i) => mapApiFaskesToItem(f, i));
@@ -210,11 +204,9 @@ function PetaInteraktifKonten() {
   const jalankanPencarianRute = useCallback(
     async (
       targetFaskes: DataFaskesItem,
-      asalOverride?: TitikKoordinat,
-      modeOverride?: TransportMode
+      asalOverride?: TitikKoordinat
     ) => {
       const asalPakai = asalOverride ?? titikAsalAktif;
-      const modePakai = modeOverride ?? modeTransportasi;
 
       ruteAbortRef.current?.abort();
       const controller = new AbortController();
@@ -234,7 +226,7 @@ function PetaInteraktifKonten() {
             lng: targetFaskes.longitude,
             label: targetFaskes.nama_faskes,
           },
-          modePakai,
+          "driving",
           controller.signal
         );
         if (!controller.signal.aborted) {
@@ -252,7 +244,7 @@ function PetaInteraktifKonten() {
         }
       }
     },
-    [titikAsalAktif, modeTransportasi]
+    [titikAsalAktif]
   );
 
   // Tangani query URL ?rute=<id> atau ?faskes=<id>
@@ -511,14 +503,18 @@ function PetaInteraktifKonten() {
 
   const pusatAwal: [number, number] = BOGOR_DEFAULT_CENTER;
 
+  const memakaiDefaultOrigin =
+    !asalKustom &&
+    lokasiPengguna.latitude === lokasi_default_pengguna.latitude &&
+    lokasiPengguna.longitude === lokasi_default_pengguna.longitude;
+
   const googleMapsUrl = tujuanRute
-    ? `https://www.google.com/maps/dir/?api=1&origin=${titikAsalAktif.lat},${titikAsalAktif.lng}&destination=${tujuanRute.latitude},${tujuanRute.longitude}&travelmode=${
-        modeTransportasi === "foot"
-          ? "walking"
-          : modeTransportasi === "cycling"
-          ? "bicycling"
-          : "driving"
-      }`
+    ? buildGoogleMapsDirectionsUrl({
+        destinationLat: tujuanRute.latitude,
+        destinationLng: tujuanRute.longitude,
+        originLat: memakaiDefaultOrigin ? null : titikAsalAktif.lat,
+        originLng: memakaiDefaultOrigin ? null : titikAsalAktif.lng,
+      })
     : "";
 
   const isiPanelSidebar = (
@@ -573,7 +569,7 @@ function PetaInteraktifKonten() {
             type="button"
             onClick={() => {
               setTabSidebar("jelajah");
-              setModePilihTitikAsal(false);
+              resetRute();
             }}
             className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
               tabSidebar === "jelajah"
@@ -655,31 +651,12 @@ function PetaInteraktifKonten() {
 
                 <label className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 cursor-pointer">
                   <span className="text-[11px] font-semibold text-slate-700">
-                    Tampilkan lingkaran buffer
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={tampilBuffer || hanyaDalamRadius}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      setTampilBuffer(next);
-                      if (!next) setHanyaDalamRadius(false);
-                    }}
-                    className="w-4 h-4 rounded border-slate-300 cursor-pointer accent-[#007E7A]"
-                  />
-                </label>
-
-                <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="text-[11px] font-semibold text-slate-700">
                     Saring hanya dalam radius
                   </span>
                   <input
                     type="checkbox"
                     checked={hanyaDalamRadius}
-                    onChange={(e) => {
-                      setHanyaDalamRadius(e.target.checked);
-                      if (e.target.checked) setTampilBuffer(true);
-                    }}
+                    onChange={(e) => setHanyaDalamRadius(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-300 cursor-pointer accent-[#007E7A]"
                   />
                 </label>
@@ -698,11 +675,7 @@ function PetaInteraktifKonten() {
                 <button
                   type="button"
                   onClick={() => setTampilFilter(true)}
-                  className={`text-[10px] font-bold rounded-full px-2.5 py-1 border flex items-center gap-1 transition ${
-                    tampilBuffer || hanyaDalamRadius
-                      ? "bg-[#E6F4F3] border-[#B3DFDD] text-[#007E7A]"
-                      : "bg-slate-50 border-slate-200 text-slate-600"
-                  }`}
+                  className="text-[10px] font-bold rounded-full px-2.5 py-1 border flex items-center gap-1 transition bg-[#E6F4F3] border-[#B3DFDD] text-[#007E7A]"
                 >
                   <Radar className="w-3 h-3" />
                   <span>
@@ -1089,39 +1062,6 @@ function PetaInteraktifKonten() {
             )}
           </div>
 
-          {/* Mode Transportasi */}
-          <div className="grid grid-cols-3 gap-1.5">
-            {(
-              [
-                { id: "driving", label: "Kendaraan", Icon: Car },
-                { id: "cycling", label: "Sepeda", Icon: Bike },
-                { id: "foot", label: "Jalan Kaki", Icon: Footprints },
-              ] as const
-            ).map(({ id, label, Icon }) => {
-              const aktif = modeTransportasi === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setModeTransportasi(id);
-                    if (tujuanRute) {
-                      jalankanPencarianRute(tujuanRute, undefined, id);
-                    }
-                  }}
-                  className={`py-2 px-1.5 rounded-xl border text-[10px] font-bold flex flex-col items-center gap-1 transition ${
-                    aktif
-                      ? "bg-[#E6F4F3] border-[#007E7A] text-[#007E7A]"
-                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {/* Tombol Cari Rute */}
           <button
             type="button"
@@ -1262,6 +1202,7 @@ function PetaInteraktifKonten() {
           type="button"
           onClick={() => {
             setTabSidebar("jelajah");
+            resetRute();
             setTampilFilter(true);
             setPanelMobileTerbuka(true);
           }}
@@ -1293,7 +1234,7 @@ function PetaInteraktifKonten() {
           faskes_terpilih={faskes_terpilih}
           zoom_awal={BOGOR_DEFAULT_ZOOM}
           tampilkan_kontrol_kanan_bawah={true}
-          tampilkan_radius={!sedangModeRute && (tampilBuffer || hanyaDalamRadius)}
+          tampilkan_radius={!sedangModeRute}
           radius_km={radiusKm}
           pusat_radius={pusatBuffer}
           rute_aktif={rutePetaConfig}

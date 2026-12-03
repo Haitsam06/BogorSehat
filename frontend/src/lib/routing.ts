@@ -232,6 +232,41 @@ export async function cariRuteJalan(
   };
 }
 
+export function buildGoogleMapsDirectionsUrl(params: {
+  destinationLat: number;
+  destinationLng: number;
+  originLat?: number | null;
+  originLng?: number | null;
+}): string {
+  const destLat = Number(params.destinationLat);
+  const destLng = Number(params.destinationLng);
+  if (!Number.isFinite(destLat) || !Number.isFinite(destLng)) {
+    return "https://www.google.com/maps";
+  }
+
+  const url = new URL("https://www.google.com/maps/dir/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set(
+    "destination",
+    `${destLat.toFixed(6)},${destLng.toFixed(6)}`
+  );
+  url.searchParams.set("travelmode", "driving");
+
+  if (
+    typeof params.originLat === "number" &&
+    typeof params.originLng === "number" &&
+    Number.isFinite(params.originLat) &&
+    Number.isFinite(params.originLng)
+  ) {
+    url.searchParams.set(
+      "origin",
+      `${params.originLat.toFixed(6)},${params.originLng.toFixed(6)}`
+    );
+  }
+
+  return url.toString();
+}
+
 interface NominatimItem {
   lat: string;
   lon: string;

@@ -23,8 +23,10 @@ import {
   X,
 } from "lucide-react";
 import type { DataFaskesItem } from "@/data/data_faskes";
+import { lokasi_default_pengguna } from "@/data/data_faskes";
 import PetaLeaflet from "@/components/map/peta_leaflet";
 import { getFaskesVisual } from "@/components/ui/faskes_thumbnail";
+import { buildGoogleMapsDirectionsUrl } from "@/lib/routing";
 import ModalReportFaskes from "@/components/faskes/ModalReportFaskes";
 import FaskesImageCarousel from "@/components/faskes/FaskesImageCarousel";
 import StarRating from "@/components/ui/StarRating";
@@ -194,17 +196,17 @@ export default function DetailFaskesPage({
 
   const linkMapsTujuan = useMemo(() => {
     if (!faskesItem) return "";
-    const lat = faskesItem.latitude;
-    const lng = faskesItem.longitude;
-    const nama = encodeURIComponent(faskesItem.nama_faskes);
-    if (lokasiPengguna?.latitude && lokasiPengguna?.longitude) {
-      return `https://www.google.com/maps/dir/?api=1&origin=${lokasiPengguna.latitude},${lokasiPengguna.longitude}&destination=${lat},${lng}+(${nama})`;
-    }
-    return (
-      rawApiFaskes?.link_maps ||
-      `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}+(${nama})`
-    );
-  }, [faskesItem, lokasiPengguna, rawApiFaskes]);
+    const memakaiDefault =
+      lokasiPengguna?.latitude === lokasi_default_pengguna.latitude &&
+      lokasiPengguna?.longitude === lokasi_default_pengguna.longitude;
+
+    return buildGoogleMapsDirectionsUrl({
+      destinationLat: faskesItem.latitude,
+      destinationLng: faskesItem.longitude,
+      originLat: memakaiDefault ? null : lokasiPengguna?.latitude,
+      originLng: memakaiDefault ? null : lokasiPengguna?.longitude,
+    });
+  }, [faskesItem, lokasiPengguna]);
 
   const teksJarak =
     jarakDinamisKm !== null
