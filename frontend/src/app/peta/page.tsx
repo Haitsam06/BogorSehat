@@ -46,7 +46,6 @@ import { BPJS_STATUS_CLASS, BPJS_STATUS_SHORT } from "@/lib/bpjsStatus";
 import { useFaskes } from "@/context/FaskesContext";
 import {
   buildGoogleMapsDirectionsUrl,
-  cariLokasiBogor,
   cariRuteJalan,
   formatDurasiRute,
   formatJarakRute,
@@ -74,6 +73,68 @@ function hitungJarakKm(
 
 const SIDEBAR_BATCH_SIZE = 30;
 
+const FILTER_KATEGORI_PETA = [
+  { id: "ALL", label: "Semua", match: () => true },
+  {
+    id: "RUMAH_SAKIT",
+    label: "Rumah Sakit",
+    match: (k: string) => k.toUpperCase().includes("RUMAH SAKIT"),
+  },
+  {
+    id: "PUSKESMAS",
+    label: "Puskesmas",
+    match: (k: string) => k.toUpperCase().includes("PUSKESMAS"),
+  },
+  {
+    id: "KLINIK_PRATAMA",
+    label: "Klinik Pratama",
+    match: (k: string) => k.toUpperCase().includes("KLINIK PRATAMA"),
+  },
+  {
+    id: "KLINIK_UTAMA",
+    label: "Klinik Utama",
+    match: (k: string) => {
+      const u = k.toUpperCase();
+      return u.includes("KLINIK UTAMA") || u === "KLINIK";
+    },
+  },
+  {
+    id: "APOTEK",
+    label: "Apotek",
+    match: (k: string) => k.toUpperCase().includes("APOTEK"),
+  },
+  {
+    id: "DOKTER",
+    label: "Dokter",
+    match: (k: string) => {
+      const u = k.toUpperCase();
+      return (u.includes("DOKTER") || u.includes("PRAKTIK")) && !u.includes("GIGI");
+    },
+  },
+  {
+    id: "DOKTER_GIGI",
+    label: "Dokter Gigi",
+    match: (k: string) => k.toUpperCase().includes("GIGI"),
+  },
+  {
+    id: "OPTIK",
+    label: "Optik",
+    match: (k: string) => k.toUpperCase().includes("OPTIK"),
+  },
+  {
+    id: "LAB",
+    label: "Laboratorium",
+    match: (k: string) => k.toUpperCase().includes("LAB"),
+  },
+  {
+    id: "JEJARING",
+    label: "Jejaring",
+    match: (k: string) => k.toUpperCase().includes("JEJARING"),
+  },
+] as const;
+
+type FilterKategoriPetaId = (typeof FILTER_KATEGORI_PETA)[number]["id"];
+
 function PetaInteraktifKonten() {
   const searchParams = useSearchParams();
   const ruteQueryId = searchParams.get("rute");
@@ -98,17 +159,16 @@ function PetaInteraktifKonten() {
   );
   const [panelMobileTerbuka, setPanelMobileTerbuka] = useState(false);
 
-  // State filter wilayah
+  // State filter wilayah & kategori peta
   const [filterWilayah, setFilterWilayah] = useState<FilterWilayahValue>({
     wilayahId: null,
     kecamatan: null,
   });
+  const [filterKategoriPeta, setFilterKategoriPeta] =
+    useState<FilterKategoriPetaId>("ALL");
 
   // State Pencarian Rute
   const [asalKustom, setAsalKustom] = useState<TitikKoordinat | null>(null);
-  const [kataKunciAsal, setKataKunciAsal] = useState("");
-  const [hasilCariAsal, setHasilCariAsal] = useState<TitikKoordinat[]>([]);
-  const [sedangCariAsal, setSedangCariAsal] = useState(false);
   const [modePilihTitikAsal, setModePilihTitikAsal] = useState(false);
 
   const [tujuanRute, setTujuanRute] = useState<DataFaskesItem | null>(null);
@@ -276,44 +336,15 @@ function PetaInteraktifKonten() {
     }
   }, [daftarFaskes, ruteQueryId, faskesQueryId, jalankanPencarianRute]);
 
-  // Pencarian alamat/tempat asal di Bogor (Nominatim + fallback faskes)
-  useEffect(() => {
-    const q = kataKunciAsal.trim();
-    if (q.length < 3) {
-      setHasilCariAsal([]);
-      setSedangCariAsal(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setSedangCariAsal(true);
-      const hasilGeo = await cariLokasiBogor(q, controller.signal);
-      if (controller.signal.aborted) return;
-
-      const qLower = q.toLowerCase();
-      const cocokFaskes: TitikKoordinat[] = daftarFaskes
-        .filter(
-          (f) =>
-            f.nama_faskes.toLowerCase().includes(qLower) ||
-            f.kecamatan.toLowerCase().includes(qLower)
-        )
-        .slice(0, 3)
-        .map((f) => ({
-          lat: f.latitude,
-          lng: f.longitude,
-          label: f.nama_faskes,
-        }));
-
-      setHasilCariAsal([...cocokFaskes, ...hasilGeo].slice(0, 6));
-      setSedangCariAsal(false);
-    }, 380);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [kataKunciAsal, daftarFaskes]);
+  // Badge kategori yang tersedia di dataset peta saat ini
+  const opsiBadgeKategoriPeta = useMemo(() => {
+    return FILTER_KATEGORI_PETA.filter(
+      (item) =>
+        item.id === "ALL" ||
+        item.id === filterKategoriPeta ||
+        daftarFaskes.some((f) => item.match(f.kategori_faskes))
+    );
+  }, [daftarFaskes, filterKategoriPeta]);
 
   // Saring daftar faskes untuk tab jelajah
   const daftar_faskes_terfilter = useMemo(() => {
@@ -322,8 +353,18 @@ function PetaInteraktifKonten() {
     }
 
     const query = kata_kunci_lokasi.trim().toLowerCase();
+    const aturanKategori = FILTER_KATEGORI_PETA.find(
+      (k) => k.id === filterKategoriPeta
+    );
 
     return daftarFaskes.filter((faskes_item) => {
+      if (
+        aturanKategori &&
+        aturanKategori.id !== "ALL" &&
+        !aturanKategori.match(faskes_item.kategori_faskes)
+      ) {
+        return false;
+      }
       if (hanyaDalamRadius) {
         const jarak = hitungJarakKm(
           pusatBuffer[0],
@@ -375,6 +416,7 @@ function PetaInteraktifKonten() {
     radiusKm,
     pusatBuffer,
     filterWilayah,
+    filterKategoriPeta,
   ]);
 
   // Kandidat tujuan rute berdasarkan pencarian di tab Cari Rute
@@ -404,8 +446,6 @@ function PetaInteraktifKonten() {
         label: `Titik Peta (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
       };
       setAsalKustom(asalBaru);
-      setKataKunciAsal("");
-      setHasilCariAsal([]);
       setModePilihTitikAsal(false);
       if (tujuanRute) {
         jalankanPencarianRute(tujuanRute, asalBaru);
@@ -917,59 +957,6 @@ function PetaInteraktifKonten() {
             <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-700 truncate">
               {titikAsalAktif.label}
             </div>
-
-            <div className="relative">
-              <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={kataKunciAsal}
-                onChange={(e) => setKataKunciAsal(e.target.value)}
-                placeholder="Cari alamat/tempat awal di Bogor..."
-                className="w-full h-8 pl-7 pr-7 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#007E7A]"
-              />
-              {kataKunciAsal && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setKataKunciAsal("");
-                    setHasilCariAsal([]);
-                  }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-
-            {sedangCariAsal && (
-              <div className="text-[10px] text-slate-500 flex items-center gap-1.5 px-1">
-                <Loader2 className="w-3 h-3 animate-spin text-[#007E7A]" />
-                <span>Mencari lokasi...</span>
-              </div>
-            )}
-
-            {hasilCariAsal.length > 0 && (
-              <div className="max-h-32 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
-                {hasilCariAsal.map((item, idx) => (
-                  <button
-                    key={`${item.lat}-${item.lng}-${idx}`}
-                    type="button"
-                    onClick={() => {
-                      setAsalKustom(item);
-                      setKataKunciAsal("");
-                      setHasilCariAsal([]);
-                      if (tujuanRute) {
-                        jalankanPencarianRute(tujuanRute, item);
-                      }
-                    }}
-                    className="w-full px-2.5 py-1.5 text-left text-[11px] text-slate-700 hover:bg-teal-50 hover:text-[#007E7A] flex items-center gap-1.5 transition"
-                  >
-                    <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Titik Tujuan (Faskes) */}
@@ -1188,11 +1175,45 @@ function PetaInteraktifKonten() {
 
       {/* Badge Luar Wilayah */}
       {diluarBogor && !modePilihTitikAsal && (
-        <div className="absolute top-14 lg:top-3 left-1/2 -translate-x-1/2 z-20 rounded-full border border-amber-200 bg-amber-50/95 px-3 py-1.5 text-[11px] font-semibold text-amber-800 shadow-sm flex items-center gap-1.5 max-w-[90vw]">
+        <div className="absolute top-24 lg:top-14 left-1/2 lg:left-[calc(50%+160px)] -translate-x-1/2 z-20 rounded-full border border-amber-200 bg-amber-50/95 px-3 py-1 text-[11px] font-semibold text-amber-800 shadow-sm flex items-center gap-1.5 max-w-[90vw]">
           <MapPin className="w-3 h-3 shrink-0" />
           <span className="truncate">
             Anda di luar Bogor — buffer dipusatkan di Kota Bogor
           </span>
+        </div>
+      )}
+
+      {/* Badge Filter Jenis Faskes di Atas Canvas Map */}
+      {!sedangModeRute && !modePilihTitikAsal && opsiBadgeKategoriPeta.length > 1 && (
+        <div className="absolute top-14 lg:top-3 left-3 right-3 lg:left-[344px] lg:right-4 z-20 pointer-events-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar pointer-events-auto">
+            {opsiBadgeKategoriPeta.map((item) => {
+              const aktif = filterKategoriPeta === item.id;
+              const warna =
+                item.id === "ALL" ? "#007E7A" : getFaskesVisual(item.label).hexColor;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setFilterKategoriPeta(item.id)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border shadow-sm transition flex items-center gap-1.5 cursor-pointer ${
+                    aktif
+                      ? "bg-[#007E7A] text-white border-[#007E7A]"
+                      : "bg-white/95 backdrop-blur-md text-slate-700 border-slate-200/90 hover:border-slate-300 hover:bg-white"
+                  }`}
+                >
+                  {item.id !== "ALL" && (
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: aktif ? "#ffffff" : warna }}
+                    />
+                  )}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
