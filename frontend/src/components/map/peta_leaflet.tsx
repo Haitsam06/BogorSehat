@@ -19,6 +19,15 @@ export interface GeoJsonLayerConfig {
   onKecamatanClick?: (namaKecamatan: string) => void;
 }
 
+export interface RutePetaConfig {
+  coordinates: [number, number][];
+  asal: [number, number];
+  asalLabel?: string;
+  tujuan: [number, number];
+  tujuanLabel?: string;
+  isEstimasi?: boolean;
+}
+
 interface PetaLeafletProps {
   daftar_faskes: DataFaskesItem[];
   faskes_terpilih?: DataFaskesItem | null;
@@ -28,6 +37,13 @@ interface PetaLeafletProps {
   tampilkan_kontrol_kanan_bawah?: boolean;
   tampilkan_radius?: boolean;
   radius_km?: number;
+  /** Override pusat lingkaran buffer/radius (mis. fallback Bogor saat GPS di luar Bogor) */
+  pusat_radius?: [number, number] | null;
+  /** Konfigurasi garis rute aktif di peta */
+  rute_aktif?: RutePetaConfig | null;
+  /** Mode klik peta untuk memilih titik awal rute */
+  mode_pilih_titik_asal?: boolean;
+  saat_klik_peta?: (lat: number, lng: number) => void;
   saat_pilih_faskes?: (faskes_item: DataFaskesItem) => void;
   /** Config layer GeoJSON wilayah (opsional) */
   geojson_layers?: GeoJsonLayerConfig[];
@@ -152,6 +168,10 @@ export default function PetaLeaflet({
   tampilkan_kontrol_kanan_bawah = false,
   tampilkan_radius = false,
   radius_km = 5,
+  pusat_radius = null,
+  rute_aktif = null,
+  mode_pilih_titik_asal = false,
+  saat_klik_peta,
   saat_pilih_faskes,
   geojson_layers = [],
   fit_bounds = null,
@@ -165,6 +185,7 @@ export default function PetaLeaflet({
   const grup_marker_ref = useRef<LType.LayerGroup | null>(null);
   const marker_pengguna_ref = useRef<LType.Marker | null>(null);
   const circle_radius_ref = useRef<LType.Circle | null>(null);
+  const rute_layer_group_ref = useRef<LType.LayerGroup | null>(null);
   // Refs untuk GeoJSON layers (supaya bisa diupdate tanpa reinit peta)
   const geojson_layer_refs = useRef<Map<string, LType.GeoJSON>>(new Map());
 
@@ -176,9 +197,13 @@ export default function PetaLeaflet({
     faskes_terpilih?.id_faskes ?? null
   );
   const saatPilihFaskesRef = useRef(saat_pilih_faskes);
+  const saatKlikPetaRef = useRef(saat_klik_peta);
+  const ruteAktifRef = useRef(rute_aktif);
 
   selectedIdRef.current = faskes_terpilih?.id_faskes ?? null;
   saatPilihFaskesRef.current = saat_pilih_faskes;
+  saatKlikPetaRef.current = saat_klik_peta;
+  ruteAktifRef.current = rute_aktif;
 
   const [peta_siap, set_peta_siap] = useState(false);
 
@@ -261,8 +286,12 @@ export default function PetaLeaflet({
       marker_pengguna_ref.current = marker_pengguna;
 
       if (tampilkan_radius && radius_km > 0) {
+        const pusatCircle: [number, number] = pusat_radius ?? [
+          lokasiPengguna.latitude,
+          lokasiPengguna.longitude,
+        ];
         circle_radius_ref.current = L.circle(
-          [lokasiPengguna.latitude, lokasiPengguna.longitude],
+          pusatCircle,
           {
             radius: radius_km * 1000,
             color: "#007E7A",
@@ -274,6 +303,7 @@ export default function PetaLeaflet({
         ).addTo(peta);
       }
 
+      rute_layer_group_ref.current = L.layerGroup().addTo(peta);
       grup_marker_ref.current = L.layerGroup().addTo(peta);
       instansi_peta_ref.current = peta;
       set_peta_siap(true);
@@ -294,6 +324,9 @@ export default function PetaLeaflet({
       }
       leaflet_lib_ref.current = null;
       grup_marker_ref.current = null;
+      marker_pengguna_ref.current = null;
+      circle_radius_ref.current = null;
+      rute_layer_group_ref.current = null;
       markersByIdRef.current.clear();
       geojson_layer_refs.current.clear();
     };
@@ -333,6 +366,14 @@ export default function PetaLeaflet({
             peta.removeLayer(geojson_layer_refs.current.get(config.url)!);
           }
 
+          const getPolygonStyle = (disorot: boolean): LType.PathOptions => ({
+            fillColor: "#059669",
+            fillOpacity: disorot ? 0.42 : 0.18,
+            color: disorot ? "#065F46" : "#047857",
+            weight: disorot ? 3.2 : 2,
+            opacity: disorot ? 1 : 0.9,
+          });
+
           const layer = LeafletLib.geoJSON(geojsonData, {
             style: (feature) => {
               const namaKec: string = feature?.properties?.NAMOBJ ?? "";
@@ -340,13 +381,7 @@ export default function PetaLeaflet({
                 ? namaKec.toLowerCase() === config.sorotKecamatan.toLowerCase()
                 : false;
 
-              return {
-                fillColor: "#059669",
-                fillOpacity: disorot ? 0.35 : 0.08,
-                color: disorot ? "#047857" : "#059669",
-                weight: disorot ? 2.5 : 1.2,
-                opacity: 0.7,
-              };
+              return getPolygonStyle(disorot);
             },
             onEachFeature: (feature, lyr) => {
               const namaKec: string = feature?.properties?.NAMOBJ ?? "";
@@ -368,9 +403,10 @@ export default function PetaLeaflet({
               lyr.on("mouseover", () => {
                 (lyr as LType.Path).setStyle({
                   fillColor: "#059669",
-                  fillOpacity: 0.25,
-                  weight: 2,
-                  color: "#047857",
+                  fillOpacity: 0.32,
+                  weight: 2.5,
+                  opacity: 1,
+                  color: "#065F46",
                 });
               });
 
@@ -378,12 +414,7 @@ export default function PetaLeaflet({
                 const disorot = config.sorotKecamatan
                   ? namaKec.toLowerCase() === config.sorotKecamatan?.toLowerCase()
                   : false;
-                (lyr as LType.Path).setStyle({
-                  fillColor: "#059669",
-                  fillOpacity: disorot ? 0.35 : 0.08,
-                  weight: disorot ? 2.5 : 1.2,
-                  color: disorot ? "#047857" : "#059669",
-                });
+                (lyr as LType.Path).setStyle(getPolygonStyle(disorot));
               });
             },
           }).addTo(peta);
@@ -549,7 +580,11 @@ export default function PetaLeaflet({
       )} (${koordinat_teks})</div>`
     );
 
-    if (!faskes_terpilih) {
+    if (
+      !faskes_terpilih &&
+      !ruteAktifRef.current &&
+      (!batasi_bogor || isInsideBogor(lokasiPengguna.latitude, lokasiPengguna.longitude))
+    ) {
       instansi_peta_ref.current.flyTo(
         [lokasiPengguna.latitude, lokasiPengguna.longitude],
         14,
@@ -561,8 +596,12 @@ export default function PetaLeaflet({
     lokasiPengguna.longitude,
     lokasiPengguna.nama_jalan,
     faskes_terpilih,
+    batasi_bogor,
     peta_siap,
   ]);
+
+  const pusatRadiusLat = pusat_radius?.[0] ?? lokasiPengguna.latitude;
+  const pusatRadiusLng = pusat_radius?.[1] ?? lokasiPengguna.longitude;
 
   // Perbarui circle radius di peta saat lokasi atau radius_km berubah
   useEffect(() => {
@@ -578,16 +617,13 @@ export default function PetaLeaflet({
       }
 
       if (circle_radius_ref.current) {
-        circle_radius_ref.current.setLatLng([
-          lokasiPengguna.latitude,
-          lokasiPengguna.longitude,
-        ]);
+        circle_radius_ref.current.setLatLng([pusatRadiusLat, pusatRadiusLng]);
         circle_radius_ref.current.setRadius(radius_km * 1000);
       } else {
         const L = leaflet_lib_ref.current ?? (await import("leaflet")).default;
         if (!instansi_peta_ref.current) return;
         circle_radius_ref.current = L.circle(
-          [lokasiPengguna.latitude, lokasiPengguna.longitude],
+          [pusatRadiusLat, pusatRadiusLng],
           {
             radius: radius_km * 1000,
             color: "#007E7A",
@@ -602,16 +638,121 @@ export default function PetaLeaflet({
 
     perbarui_circle_radius();
   }, [
-    lokasiPengguna.latitude,
-    lokasiPengguna.longitude,
+    pusatRadiusLat,
+    pusatRadiusLng,
     radius_km,
     tampilkan_radius,
     peta_siap,
   ]);
 
-  // Geser peta ke faskes_terpilih ketika berubah
+  // Render garis rute & pin asal/tujuan saat rute_aktif berubah
   useEffect(() => {
-    if (peta_siap && instansi_peta_ref.current && faskes_terpilih) {
+    if (!peta_siap || !instansi_peta_ref.current || !rute_layer_group_ref.current)
+      return;
+    const L = leaflet_lib_ref.current;
+    const peta = instansi_peta_ref.current;
+    const layerGroup = rute_layer_group_ref.current;
+    if (!L) return;
+
+    layerGroup.clearLayers();
+    if (!rute_aktif || rute_aktif.coordinates.length < 2) return;
+
+    // Casing putih/gelap tipis agar jalur tetap kontras di atas peta
+    L.polyline(rute_aktif.coordinates, {
+      color: "#0F172A",
+      weight: 8,
+      opacity: 0.18,
+      lineCap: "round",
+      lineJoin: "round",
+    }).addTo(layerGroup);
+
+    const routeLine = L.polyline(rute_aktif.coordinates, {
+      color: rute_aktif.isEstimasi ? "#0284C7" : "#007E7A",
+      weight: 5,
+      opacity: 0.92,
+      lineCap: "round",
+      lineJoin: "round",
+      dashArray: rute_aktif.isEstimasi ? "8, 8" : undefined,
+    }).addTo(layerGroup);
+
+    const ikonAsal = L.divIcon({
+      className: "pin_asal_rute",
+      html: `
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div style="width:26px;height:26px;border-radius:9999px;background:#0F766E;color:#ffffff;border:2.5px solid #ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;">
+            A
+          </div>
+        </div>
+      `,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    });
+
+    const markerAsal = L.marker(rute_aktif.asal, {
+      icon: ikonAsal,
+      zIndexOffset: 900,
+    }).addTo(layerGroup);
+    markerAsal.bindTooltip(
+      `<div style="font-size:11px;font-weight:800;color:#0F766E;">Titik Asal</div>
+       <div style="font-size:10px;color:#334155;">${escapeHtml(rute_aktif.asalLabel || "Lokasi Awal")}</div>`,
+      { direction: "top", offset: [0, -12], className: "tooltip_faskes_custom" }
+    );
+
+    const ikonTujuan = L.divIcon({
+      className: "pin_tujuan_rute",
+      html: `
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div style="width:28px;height:28px;border-radius:9999px;background:#E11D48;color:#ffffff;border:2.5px solid #ffffff;box-shadow:0 4px 12px rgba(225,29,72,0.38);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;">
+            B
+          </div>
+        </div>
+      `,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    });
+
+    const markerTujuan = L.marker(rute_aktif.tujuan, {
+      icon: ikonTujuan,
+      zIndexOffset: 950,
+    }).addTo(layerGroup);
+    markerTujuan.bindTooltip(
+      `<div style="font-size:11px;font-weight:800;color:#E11D48;">Faskes Tujuan</div>
+       <div style="font-size:10px;color:#334155;">${escapeHtml(rute_aktif.tujuanLabel || "Tujuan")}</div>`,
+      { direction: "top", offset: [0, -12], className: "tooltip_faskes_custom" }
+    );
+
+    const bounds = routeLine.getBounds();
+    if (bounds.isValid()) {
+      peta.fitBounds(bounds, { padding: [56, 56], maxZoom: 16 });
+    }
+  }, [rute_aktif, peta_siap]);
+
+  // Mode klik peta untuk memilih titik awal rute
+  useEffect(() => {
+    if (!peta_siap || !instansi_peta_ref.current) return;
+    const peta = instansi_peta_ref.current;
+    const container = peta.getContainer();
+
+    if (!mode_pilih_titik_asal) {
+      container.style.cursor = "";
+      return;
+    }
+
+    container.style.cursor = "crosshair";
+    const handleClick = (e: LType.LeafletMouseEvent) => {
+      saatKlikPetaRef.current?.(e.latlng.lat, e.latlng.lng);
+    };
+
+    peta.on("click", handleClick);
+    return () => {
+      container.style.cursor = "";
+      peta.off("click", handleClick);
+    };
+  }, [mode_pilih_titik_asal, peta_siap]);
+
+  // Geser peta ke faskes_terpilih ketika berubah (kecuali rute sedang framing)
+  useEffect(() => {
+    if (peta_siap && instansi_peta_ref.current && faskes_terpilih && !ruteAktifRef.current) {
       instansi_peta_ref.current.flyTo(
         [faskes_terpilih.latitude, faskes_terpilih.longitude],
         15,
@@ -630,11 +771,11 @@ export default function PetaLeaflet({
 
   const pusatkan_lokasi_pengguna = () => {
     deteksiLokasiGPS();
-    instansi_peta_ref.current?.flyTo(
-      [lokasiPengguna.latitude, lokasiPengguna.longitude],
-      14,
-      { duration: 0.7 }
-    );
+    const target: [number, number] =
+      batasi_bogor && !isInsideBogor(lokasiPengguna.latitude, lokasiPengguna.longitude)
+        ? BOGOR_DEFAULT_CENTER
+        : [lokasiPengguna.latitude, lokasiPengguna.longitude];
+    instansi_peta_ref.current?.flyTo(target, 14, { duration: 0.7 });
   };
 
   return (

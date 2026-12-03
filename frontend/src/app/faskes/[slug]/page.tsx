@@ -469,10 +469,17 @@ export default function DetailFaskesPage({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start md:self-center">
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
           <Link
-            href="/peta"
-            className="px-5 py-2.5 rounded-lg bg-[#EBEEF2] hover:bg-slate-200 text-[#007E7A] text-xs font-bold flex items-center gap-1.5 transition"
+            href={`/peta?rute=${faskesItem.id_faskes}`}
+            className="px-4 py-2.5 rounded-lg bg-[#007E7A] hover:bg-[#006965] text-white text-xs font-bold flex items-center gap-1.5 transition shadow-xs"
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            <span>Cari Rute</span>
+          </Link>
+          <Link
+            href={`/peta?faskes=${faskesItem.id_faskes}`}
+            className="px-4 py-2.5 rounded-lg bg-[#EBEEF2] hover:bg-slate-200 text-[#007E7A] text-xs font-bold flex items-center gap-1.5 transition"
           >
             <Map className="w-3.5 h-3.5" />
             <span>Lihat Peta</span>

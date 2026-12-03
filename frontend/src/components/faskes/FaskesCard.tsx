@@ -83,7 +83,7 @@ export default function FaskesCard({
         {/* Tombol Aksi Kartu Beranda */}
         <div className="px-5 pb-5 pt-1 flex items-center gap-2">
           <Link
-            href="/peta"
+            href={`/peta?faskes=${faskes.id_faskes}`}
             className="flex-1 h-9 rounded-xl bg-[#007E7A] hover:bg-[#006965] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition"
           >
             <Map className="w-3.5 h-3.5" />
@@ -190,9 +190,9 @@ export default function FaskesCard({
           Lihat Detail
         </Link>
         <Link
-          href="/peta"
+          href={`/peta?rute=${faskes.id_faskes}`}
           className="w-[38px] h-[38px] rounded-xl border border-slate-200/90 hover:border-[#007E7A] hover:bg-teal-50/50 text-[#007E7A] flex items-center justify-center transition shrink-0"
-          title="Petunjuk Arah di Peta"
+          title="Cari Rute di Peta"
         >
           <Navigation className="w-3.5 h-3.5" />
         </Link>
