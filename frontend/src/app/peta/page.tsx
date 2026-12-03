@@ -578,7 +578,7 @@ function PetaInteraktifKonten() {
             }`}
           >
             <MapPin className="w-3.5 h-3.5" />
-            <span>Jelajah &amp; Buffer</span>
+            <span>Jelajah</span>
           </button>
           <button
             type="button"
