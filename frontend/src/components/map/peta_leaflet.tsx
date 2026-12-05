@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type LType from "leaflet";
 import { DataFaskesItem } from "@/data/data_faskes";
-import { BOGOR_DEFAULT_CENTER, BOGOR_MAX_BOUNDS, isInsideBogor } from "@/data/data_wilayah";
+import { BOGOR_DEFAULT_CENTER, BOGOR_MAX_BOUNDS, KOTA_BOGOR_MAX_BOUNDS, isInsideBogor } from "@/data/data_wilayah";
 import { useFaskes } from "@/context/FaskesContext";
 import { getFaskesVisual } from "@/components/ui/faskes_thumbnail";
 // CSS Leaflet hanya dibutuhkan rute yang merender peta; memasangnya di
@@ -55,6 +55,7 @@ interface PetaLeafletProps {
   pusat_awal?: [number, number];
   /** Batasi pergerakan peta ke wilayah Bogor */
   batasi_bogor?: boolean;
+  batasi_kota_bogor?: boolean;
 }
 
 const MARKER_BATCH_SIZE = 60;
@@ -136,9 +137,8 @@ function buildTooltipHtml(faskes_item: DataFaskesItem): string {
     faskes_item.kelas_faskes && faskes_item.kelas_faskes !== "-"
       ? ` ${faskes_item.kelas_faskes}`
       : "";
-  const deskripsiSingkat = `${faskes_item.kategori_faskes}${kelasTeks} di ${
-    faskes_item.kecamatan ? `Kec. ${faskes_item.kecamatan}, ` : ""
-  }${wilayahTeks}.`;
+  const deskripsiSingkat = `${faskes_item.kategori_faskes}${kelasTeks} di ${faskes_item.kecamatan ? `Kec. ${faskes_item.kecamatan}, ` : ""
+    }${wilayahTeks}.`;
   const punyaGambar = Boolean(
     faskes_item.gambar_faskes && faskes_item.gambar_faskes.trim() !== ""
   );
@@ -146,37 +146,34 @@ function buildTooltipHtml(faskes_item: DataFaskesItem): string {
   return `
     <div>
       <div style="position:relative;width:100%;height:84px;border-radius:10px;overflow:hidden;margin-bottom:8px;background:${hexColor}14;border:1px solid #e2e8f0;">
-        ${
-          punyaGambar
-            ? `<img src="${escapeHtml(faskes_item.gambar_faskes)}" alt="${escapeHtml(
-                faskes_item.nama_faskes
-              )}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='flex';}" />`
-            : ""
-        }
-        <div style="width:100%;height:100%;display:${
-          punyaGambar ? "none" : "flex"
-        };flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(135deg, ${hexColor}18, ${hexColor}08);">
+        ${punyaGambar
+      ? `<img src="${escapeHtml(faskes_item.gambar_faskes)}" alt="${escapeHtml(
+        faskes_item.nama_faskes
+      )}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='flex';}" />`
+      : ""
+    }
+        <div style="width:100%;height:100%;display:${punyaGambar ? "none" : "flex"
+    };flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(135deg, ${hexColor}18, ${hexColor}08);">
           <div style="width:32px;height:32px;border-radius:10px;background:${hexColor};color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px ${hexColor}40;">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${svgInner}</svg>
           </div>
           <span style="font-size:8px;font-weight:800;color:${hexColor};text-transform:uppercase;letter-spacing:0.04em;">${escapeHtml(
-    faskes_item.kategori_faskes
-  )}</span>
+      faskes_item.kategori_faskes
+    )}</span>
         </div>
         <span style="position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:9999px;background:rgba(255,255,255,0.95);color:#007E7A;font-size:9px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.12);">${escapeHtml(
-    faskes_item.jarak_km
-  )}</span>
+      faskes_item.jarak_km
+    )}</span>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
         <span style="font-size:9px;font-weight:800;color:${hexColor};text-transform:uppercase;">${escapeHtml(
-    faskes_item.kategori_faskes
-  )}</span>
-        ${
-          jumlahPoli > 0
-            ? `<span style="padding:1.5px 6px;border-radius:9999px;background:#E6F4F3;color:#007E7A;font-size:9px;font-weight:800;">${jumlahPoli} Poli Tersedia</span>`
-            : ""
-        }
+      faskes_item.kategori_faskes
+    )}</span>
+        ${jumlahPoli > 0
+      ? `<span style="padding:1.5px 6px;border-radius:9999px;background:#E6F4F3;color:#007E7A;font-size:9px;font-weight:800;">${jumlahPoli} Poli Tersedia</span>`
+      : ""
+    }
       </div>
 
       <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:2px;line-height:1.25;">
@@ -222,6 +219,7 @@ export default function PetaLeaflet({
   fit_bounds = null,
   pusat_awal,
   batasi_bogor = false,
+  batasi_kota_bogor = false,
 }: PetaLeafletProps) {
   const { lokasiPengguna, deteksiLokasiGPS } = useFaskes();
   const kontainer_peta_ref = useRef<HTMLDivElement | null>(null);
@@ -281,9 +279,17 @@ export default function PetaLeaflet({
       // Batasi pergerakan ke wilayah Bogor
       if (batasi_bogor) {
         mapOptions.maxBounds = BOGOR_MAX_BOUNDS;
-        mapOptions.maxBoundsViscosity = 1.0;
-        mapOptions.minZoom = 11;
+        mapOptions.maxBoundsViscosity = 3.0;
+        mapOptions.minZoom = 10;
       }
+
+      if (batasi_kota_bogor) {
+        mapOptions.maxBounds = KOTA_BOGOR_MAX_BOUNDS;
+        mapOptions.maxBoundsViscosity = 3.0;
+        mapOptions.minZoom = 10;
+      }
+
+
 
       const peta = L.map(kontainer_peta_ref.current, mapOptions);
 
@@ -340,10 +346,10 @@ export default function PetaLeaflet({
           {
             radius: radius_km * 1000,
             color: "#007E7A",
-            fillColor: "#007E7A",
-            fillOpacity: 0.1,
+            fillColor: "#7C3AED",
+            fillOpacity: 0.15,
             weight: 2,
-            dashArray: "6, 6",
+            // dashArray: "6, 6",
           }
         ).addTo(peta);
       }
@@ -413,10 +419,11 @@ export default function PetaLeaflet({
 
           const getPolygonStyle = (disorot: boolean): LType.PathOptions => ({
             fillColor: "#059669",
-            fillOpacity: disorot ? 0.42 : 0.18,
-            color: disorot ? "#065F46" : "#047857",
+            fillOpacity: disorot ? 0.35 : 0.1,
+            color: disorot ? "#EA580C" : "#0284C7",
             weight: disorot ? 3.2 : 2,
             opacity: disorot ? 1 : 0.9,
+            dashArray: "4, 4",
           });
 
           const layer = LeafletLib.geoJSON(geojsonData, {
@@ -441,6 +448,7 @@ export default function PetaLeaflet({
 
               lyr.on("click", () => {
                 if (namaKec && config.onKecamatanClick) {
+                  peta.flyToBounds((lyr as LType.Polygon).getBounds(), { padding: [30, 30], duration: 0.5 })
                   config.onKecamatanClick(namaKec);
                 }
               });
@@ -712,8 +720,8 @@ export default function PetaLeaflet({
     }).addTo(layerGroup);
 
     const routeLine = L.polyline(rute_aktif.coordinates, {
-      color: rute_aktif.isEstimasi ? "#0284C7" : "#007E7A",
-      weight: 5,
+      color: rute_aktif.isEstimasi ? "#0284C7" : "#1D4ED8",
+      weight: 7,
       opacity: 0.92,
       lineCap: "round",
       lineJoin: "round",
@@ -725,12 +733,12 @@ export default function PetaLeaflet({
         .filter(Boolean)
         .join(" • ");
       const subInfo = rute_aktif.isEstimasi
-        ? "Estimasi garis lurus"
+        ? "Rute perkiraan (offline)"
         : "Estimasi rute perjalanan";
       const tooltipHtml = `
         <div style="font-size:12px;font-weight:800;color:#0f172a;line-height:1.25;">${escapeHtml(
-          infoUtama
-        )}</div>
+        infoUtama
+      )}</div>
         <div style="font-size:10px;color:#64748b;margin-top:2px;">${subInfo}</div>
       `;
       const tooltipOpts: LType.TooltipOptions = {
@@ -791,7 +799,7 @@ export default function PetaLeaflet({
 
     const bounds = routeLine.getBounds();
     if (bounds.isValid()) {
-      peta.fitBounds(bounds, { padding: [56, 56], maxZoom: 16 });
+      peta.fitBounds(bounds, { padding: [80, 80], maxZoom: 14 });
     }
   }, [rute_aktif, peta_siap]);
 

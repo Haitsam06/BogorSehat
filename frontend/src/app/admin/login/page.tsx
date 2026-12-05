@@ -52,20 +52,20 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-[1180px] bg-[#F4F7FA] rounded-[32px] px-6 sm:px-14 py-8 sm:py-11 space-y-8">
+    <div className="min-h-screen bg-[#F4F7FA] sm:bg-white flex items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-[1180px] sm:bg-[#F4F7FA] sm:rounded-[32px] sm:px-14 sm:py-11 space-y-5 sm:space-y-8">
         {/* Badge Pemerintah Kota Bogor */}
         <div className="flex justify-center">
-          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-white shadow-sm border border-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">
-            <XCircle className="w-4 h-4 text-[#16A34A]" />
+          <div className="inline-flex items-center gap-2 px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-white shadow-sm border border-slate-100 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-800 text-center">
+            <XCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#16A34A] shrink-0" />
             <span>PEMERINTAH KOTA BOGOR • LAYANAN KESEHATAN RESMI</span>
           </div>
         </div>
 
         {/* Grid 2 Kolom */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Panel Kiri */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#005B5C] via-[#006E6D] to-[#00837B] text-white p-7 sm:p-8 flex flex-col justify-between min-h-[480px]">
+          {/* Panel Kiri (Hanya tampil di Desktop) */}
+          <div className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#005B5C] via-[#006E6D] to-[#00837B] text-white p-8 flex-col justify-between min-h-[480px]">
             <div className="w-48 h-48 rounded-full bg-white/10 absolute -top-10 -right-10 pointer-events-none" />
             <div className="w-56 h-56 rounded-full bg-white/10 absolute -bottom-16 -left-16 pointer-events-none" />
 
@@ -132,8 +132,19 @@ export default function AdminLoginPage() {
           </div>
 
           {/* Panel Kanan: Form Login */}
-          <div className="lg:col-span-7 bg-white rounded-[22px] shadow-[0_8px_30px_rgba(0,0,0,0.03)] p-8 sm:p-11 flex flex-col justify-center">
-            <div className="max-w-lg w-full mx-auto space-y-6">
+          <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-[22px] shadow-[0_8px_30px_rgba(0,0,0,0.03)] border border-slate-100 p-5 sm:p-11 flex flex-col justify-center">
+            <div className="max-w-lg w-full mx-auto space-y-5 sm:space-y-6">
+              {/* Logo ringkas khusus Mobile */}
+              <div className="lg:hidden flex items-center pb-2 border-b border-slate-100">
+                <Link href="/" className="inline-flex items-center">
+                  <img
+                    src="/images/logo-bogorsehat.png"
+                    alt="Bogor Sehat"
+                    className="h-8 w-auto object-contain"
+                  />
+                </Link>
+              </div>
+
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#007E7A]">
                   <Shield className="w-3.5 h-3.5" />

@@ -20,8 +20,18 @@ export const BOGOR_MAX_BOUNDS: [[number, number], [number, number]] = [
   [-6.28, 107.25], // NE (ujung utara & timur Kab Bogor)
 ];
 
+export const KOTA_BOGOR_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [-6.69, 106.72],
+  [-6.51, 106.86],
+];
+
+export const KAB_BOGOR_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [-6.82, 106.38],
+  [-6.29, 107.24],
+];
+
 /** Titik tengah default (Bogor Tengah, dekat Istana Bogor) */
-export const  BOGOR_DEFAULT_CENTER: [number, number] = [-6.5944, 106.7892];
+export const BOGOR_DEFAULT_CENTER: [number, number] = [-6.5944, 106.7892];
 export const BOGOR_DEFAULT_ZOOM = 13;
 
 export const DATA_WILAYAH: DataWilayah[] = [

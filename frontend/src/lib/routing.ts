@@ -70,8 +70,8 @@ function terjemahkanLangkahOsrm(step: OsrmStep, index: number): string {
     return step.name?.trim()
       ? `Mulai perjalanan di ${step.name.trim()}`
       : index === 0
-      ? "Mulai perjalanan menuju tujuan"
-      : "Lanjutkan perjalanan";
+        ? "Mulai perjalanan menuju tujuan"
+        : "Lanjutkan perjalanan";
   }
   if (mType === "arrive") {
     return "Tiba di fasilitas kesehatan tujuan";
@@ -108,9 +108,9 @@ export function hitungJarakHaversineMeter(
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
   return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
@@ -203,7 +203,7 @@ export async function cariRuteJalan(
   // Fallback estimasi garis lurus apabila layanan rute publik sedang tidak terjangkau
   const jarakMeter = hitungJarakHaversineMeter(asal.lat, asal.lng, tujuan.lat, tujuan.lng);
   const kecepatanMeterPerDetik =
-    mode === "foot" ? 5000 / 3600 : mode === "cycling" ? 15000 / 3600 : 28000 / 3600;
+    mode === "foot" ? 5000 / 3600 : mode === "cycling" ? 15000 / 3600 : 20000 / 3600;
   const durasiDetik = Math.max(60, jarakMeter / kecepatanMeterPerDetik);
 
   return {

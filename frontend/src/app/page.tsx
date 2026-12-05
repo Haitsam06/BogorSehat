@@ -26,6 +26,7 @@ import {
   DataFaskesItem,
   lokasi_default_pengguna,
 } from "@/data/data_faskes";
+import { KOTA_BOGOR_MAX_BOUNDS } from "@/data/data_wilayah";
 import {
   BOGOR_DEFAULT_CENTER,
   BOGOR_DEFAULT_ZOOM,
@@ -171,11 +172,10 @@ export default function BerandaPage() {
             <button
               type="button"
               onClick={deteksiLokasiGPS}
-              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full backdrop-blur-sm border shadow-xs text-xs font-semibold mb-5 transition select-none cursor-pointer ${
-                diluarBogor
-                  ? "bg-amber-50/90 border-amber-300 text-amber-800 hover:border-amber-400"
-                  : "bg-white/90 border-[#CDEAE8] text-[#007E7A] hover:border-[#007E7A]"
-              }`}
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full backdrop-blur-sm border shadow-xs text-xs font-semibold mb-5 transition select-none cursor-pointer ${diluarBogor
+                ? "bg-amber-50/90 border-amber-300 text-amber-800 hover:border-amber-400"
+                : "bg-white/90 border-[#CDEAE8] text-[#007E7A] hover:border-[#007E7A]"
+                }`}
               title="Klik untuk mendeteksi koordinat GPS perangkat Anda"
             >
               <MapPin className={`w-3.5 h-3.5 ${diluarBogor ? "text-amber-700" : "text-[#007E7A]"}`} />
@@ -183,8 +183,8 @@ export default function BerandaPage() {
                 {memuatGPS
                   ? "Mendeteksi posisi GPS..."
                   : diluarBogor
-                  ? "Anda berada di luar wilayah Bogor"
-                  : `Anda berada di ${lokasiPengguna.nama_jalan}`}
+                    ? "Anda berada di luar wilayah Bogor"
+                    : `Anda berada di ${lokasiPengguna.nama_jalan}`}
               </span>
             </button>
           </AnimasiScroll>
@@ -372,7 +372,7 @@ export default function BerandaPage() {
                 daftar_faskes={daftarPeta}
                 zoom_awal={BOGOR_DEFAULT_ZOOM}
                 pusat_awal={BOGOR_DEFAULT_CENTER}
-                batasi_bogor={true}
+                batasi_kota_bogor={true}
                 tampilkan_legenda={true}
                 tampilkan_kontrol_kanan_atas={true}
               />

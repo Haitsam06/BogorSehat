@@ -101,20 +101,20 @@ function MasukKonten() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-3 sm:p-6 lg:p-4">
-      <div className={`w-full max-w-[1180px] bg-[#F4F7FA] rounded-[32px] px-5 sm:px-12 ${mode === 'daftar' ? 'py-5 sm:py-6 space-y-4' : 'py-7 sm:py-9 space-y-6'}`}>
+    <div className="min-h-screen bg-[#F4F7FA] sm:bg-white flex items-center justify-center p-4 sm:p-6 lg:p-4">
+      <div className={`w-full max-w-[1180px] sm:bg-[#F4F7FA] sm:rounded-[32px] sm:px-12 ${mode === 'daftar' ? 'sm:py-6 space-y-4' : 'sm:py-9 space-y-5 sm:space-y-6'}`}>
         {/* Badge Pemerintah Kota Bogor */}
         <div className="flex justify-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white shadow-sm border border-slate-100 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-800">
-            <Shield className="w-3.5 h-3.5 text-[#16A34A]" />
+          <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-xl bg-white shadow-sm border border-slate-100 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-800 text-center">
+            <Shield className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
             <span>PEMERINTAH KOTA BOGOR • LAYANAN KESEHATAN RESMI</span>
           </div>
         </div>
 
         {/* Grid 2 Kolom */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Panel Kiri */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#005B5C] via-[#006E6D] to-[#00837B] text-white p-6 sm:p-7 flex flex-col justify-between">
+          {/* Panel Kiri (Hanya tampil di Desktop agar mobile langsung fokus ke form) */}
+          <div className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#005B5C] via-[#006E6D] to-[#00837B] text-white p-7 flex-col justify-between">
             <div className="w-48 h-48 rounded-full bg-white/10 absolute -top-10 -right-10 pointer-events-none" />
             <div className="w-56 h-56 rounded-full bg-white/10 absolute -bottom-16 -left-16 pointer-events-none" />
 
@@ -126,26 +126,26 @@ function MasukKonten() {
                 <img
                   src="/images/logo-bogorsehat.png"
                   alt="Bogor Sehat"
-                  className="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
+                  className="h-9 w-auto object-contain brightness-0 invert"
                   style={{ filter: "brightness(0) invert(1)" }}
                 />
               </Link>
 
               <div className="space-y-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/90">
-                  KAPABILITAS MODUL PORTAL:
+                  FITUR LAYANAN BOGOR SEHAT:
                 </p>
 
                 <div className="space-y-3.5">
                   <div className="flex items-start gap-3">
                     <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <h3 className="text-xs sm:text-[13px] font-bold text-white">
-                        Kelola Master Data GIS Faskes
+                      <h3 className="text-[13px] font-bold text-white">
+                        Peta Interaktif &amp; Pencarian Rute
                       </h3>
                       <p className="text-[11px] text-emerald-100/80 leading-relaxed">
-                        Pembaruan koordinat spasial, status akreditasi, &amp;
-                        radius layanan darurat.
+                        Pantau sebaran faskes Kota &amp; Kab. Bogor dengan
+                        buffer radius, batas kecamatan, dan rute ke lokasi.
                       </p>
                     </div>
                   </div>
@@ -153,12 +153,12 @@ function MasukKonten() {
                   <div className="flex items-start gap-3">
                     <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <h3 className="text-xs sm:text-[13px] font-bold text-white">
-                        Monitoring Real-Time BOR &amp; Kamar
+                      <h3 className="text-[13px] font-bold text-white">
+                        Direktori &amp; Filter Faskes Lengkap
                       </h3>
                       <p className="text-[11px] text-emerald-100/80 leading-relaxed">
-                        Sinkronisasi kuota tempat tidur ICU, isolasi, &amp;
-                        kapasitas UGD 24 jam.
+                        Saring faskes berdasarkan jenis layanan, poliklinik,
+                        fasilitas penunjang, dan status kepesertaan BPJS.
                       </p>
                     </div>
                   </div>
@@ -166,12 +166,12 @@ function MasukKonten() {
                   <div className="flex items-start gap-3">
                     <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <h3 className="text-xs sm:text-[13px] font-bold text-white">
-                        Validasi Antrean Faskes Primer
+                      <h3 className="text-[13px] font-bold text-white">
+                        Ulasan Faskes &amp; Forum Diskusi
                       </h3>
                       <p className="text-[11px] text-emerald-100/80 leading-relaxed">
-                        Verifikasi kuota rujukan BPJS &amp; penjadwalan poli
-                        rawat jalan.
+                        Beri rating dan ulasan layanan, laporkan pembaruan data,
+                        serta berdiskusi bersama warga Bogor.
                       </p>
                     </div>
                   </div>
@@ -181,8 +181,19 @@ function MasukKonten() {
           </div>
 
           {/* Panel Kanan (Form Masuk / Daftar User) */}
-          <div className="lg:col-span-7 bg-white rounded-[22px] p-6 sm:p-8 shadow-sm border border-slate-100 flex flex-col justify-center">
-            <div className={`${mode === "daftar" ? "space-y-3" : "space-y-5"}`}>
+          <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-[22px] p-5 sm:p-8 shadow-sm border border-slate-100 flex flex-col justify-center">
+            <div className={`${mode === "daftar" ? "space-y-3.5" : "space-y-5"}`}>
+              {/* Logo ringkas khusus Mobile */}
+              <div className="lg:hidden flex items-center justify-between pb-2 border-b border-slate-100">
+                <Link href="/" className="inline-flex items-center">
+                  <img
+                    src="/images/logo-bogorsehat.png"
+                    alt="Bogor Sehat"
+                    className="h-8 w-auto object-contain"
+                  />
+                </Link>
+              </div>
+
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#007E7A]">
                   {mode === "masuk" ? (
@@ -211,7 +222,7 @@ function MasukKonten() {
 
               <form
                 onSubmit={tanganiSubmit}
-                className={`${mode === "daftar" ? "space-y-2.5 max-h-[50vh] sm:max-h-[380px] overflow-y-auto pr-1.5 custom-scrollbar" : "space-y-3.5"} pt-1`}
+                className={`${mode === "daftar" ? "space-y-3 lg:max-h-[380px] lg:overflow-y-auto lg:pr-1.5 custom-scrollbar" : "space-y-3.5"} pt-1`}
               >
                 {mode === "daftar" && (
                   <FormInput
